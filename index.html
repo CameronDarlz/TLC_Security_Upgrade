@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TLC — M365 Security · April 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --y:#F2C94C;--yd:rgba(242,201,76,0.12);
+  --nv:#111827;--nm:#1F2937;--nl:#374151;
+  --gr:#2D9B6F;--grd:rgba(45,155,111,0.12);--gbr:#34D399;
+  --rd:#C0392B;--rdd:rgba(192,57,43,0.1);
+  --am:#D4870A;--amd:rgba(212,135,10,0.1);
+  --bl:#2563EB;--bld:rgba(37,99,235,0.1);
+  --pu:#7C3AED;--pud:rgba(124,58,237,0.1);
+  --or:#C2410C;--ord:rgba(194,65,12,0.1);
+  --wh:#FFFFFF;--cr:#FDFAF4;
+  --mu:#6B7A99;--br:rgba(27,43,75,0.1);--brd:rgba(255,255,255,0.08)
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--nv);color:var(--nv);overflow:hidden}
+
+/* ── APP SHELL ── */
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* ── TOP BAR ── */
+.topbar{height:52px;background:rgba(17,24,39,.95);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 24px;gap:20px;flex-shrink:0;z-index:200;position:relative}
+.tb-brand{display:flex;align-items:center;gap:10px}
+.tb-mark{width:28px;height:28px;background:var(--y);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:12px;color:var(--nv);flex-shrink:0}
+.tb-name{font-size:13px;font-weight:500;color:#fff}
+.tb-sub{font-size:10px;color:rgba(255,255,255,.35);font-family:'DM Mono',monospace}
+.tb-tabs{display:flex;gap:4px;margin-left:24px}
+.tb-tab{background:none;border:none;color:rgba(255,255,255,.45);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;padding:6px 14px;border-radius:7px;transition:all .2s;font-weight:400}
+.tb-tab:hover{color:rgba(255,255,255,.8);background:rgba(255,255,255,.06)}
+.tb-tab.on{color:#fff;background:rgba(255,255,255,.1)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.score-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:50px;padding:5px 12px}
+.sc-lbl{font-size:10px;color:rgba(255,255,255,.4);font-family:'DM Mono',monospace;letter-spacing:.04em}
+.sc-val{font-family:'DM Serif Display',serif;font-size:16px;color:var(--y);transition:color .4s}
+.sc-bar{width:60px;height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.sc-fill{height:3px;background:var(--y);border-radius:2px;transition:width .6s ease}
+.reset-b{font-size:11px;color:rgba(255,255,255,.3);background:none;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:3px 9px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.reset-b:hover{color:var(--rd);border-color:rgba(192,57,43,.4)}
+
+/* ── TAB PANELS ── */
+.panels{flex:1;position:relative;overflow:hidden}
+.panel{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .3s ease}
+.panel.on{opacity:1;pointer-events:all}
+
+/* ══════════════════════════════════════════
+   PRESENTATION PANEL
+══════════════════════════════════════════ */
+.pres{width:100%;height:100%;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease;transform:translateX(48px);overflow-y:auto}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0)}
+.slide.exit{opacity:0;transform:translateX(-48px)}
+.pnav{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(17,24,39,.88);backdrop-filter:blur(8px);border-radius:50px;padding:8px 16px;z-index:100;border:1px solid rgba(255,255,255,.1)}
+.pnb{background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:15px;padding:3px 7px;border-radius:5px;transition:all .2s;font-family:'DM Sans',sans-serif}
+.pnb:hover{color:#fff;background:rgba(255,255,255,.1)}
+.pnb:disabled{opacity:.25;cursor:default}
+.pdots{display:flex;gap:4px;align-items:center}
+.pdot{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer;transition:all .2s}
+.pdot.active{background:var(--y);width:14px;border-radius:2px}
+.pnlbl{font-size:10px;color:rgba(255,255,255,.35);min-width:40px;text-align:center;font-family:'DM Mono',monospace}
+/* slide bases */
+.sd{background:var(--nv);padding:44px 54px 70px}.sl{background:var(--cr);padding:44px 54px 70px}.sw{background:var(--wh);padding:44px 54px 70px}.sm{background:var(--nm);padding:44px 54px 70px}
+/* type */
+.tag{font-size:10px;letter-spacing:.15em;text-transform:uppercase;font-weight:500;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tag::before{content:'';display:block;width:14px;height:2px;background:currentColor;flex-shrink:0}
+.ty{color:var(--y)}.td{color:var(--mu)}.tr{color:var(--rd)}.tg{color:var(--gr)}
+.h1{font-family:'DM Serif Display',serif;font-size:clamp(26px,4vw,50px);line-height:1.15}
+.h2{font-family:'DM Serif Display',serif;font-size:clamp(20px,3vw,38px);line-height:1.2}
+.tw{color:#fff}.tn{color:var(--nv)}.tm{color:var(--mu)}.ry{color:var(--y)}.rr{color:var(--rd)}.rg{color:var(--gr)}.rdim{color:rgba(255,255,255,.5)}
+/* cards */
+.cw{background:#fff;border-radius:12px;border:1px solid var(--br);padding:16px 18px}
+.cd{background:rgba(255,255,255,.04);border-radius:12px;border:1px solid var(--brd);padding:16px 18px}
+.cr2{background:var(--rdd);border:1px solid rgba(192,57,43,.18);border-radius:12px;padding:16px 18px}
+.ca{background:var(--amd);border:1px solid rgba(212,135,10,.18);border-radius:12px;padding:16px 18px}
+.cg{background:var(--grd);border:1px solid rgba(45,155,111,.2);border-radius:12px;padding:16px 18px}
+.cy{background:var(--yd);border:1px solid rgba(242,201,76,.25);border-radius:12px;padding:16px 18px}
+.cb{background:var(--bld);border:1px solid rgba(37,99,235,.2);border-radius:12px;padding:16px 18px}
+/* stat */
+.stat{border-radius:12px;padding:16px 18px}
+.stat .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:500;margin-bottom:6px}
+.stat .val{font-family:'DM Serif Display',serif;font-size:38px;line-height:1;margin-bottom:4px}
+.stat .dsc{font-size:12px;color:var(--mu);line-height:1.4}
+.sr{background:var(--rdd)}.sr .lbl,.sr .val{color:var(--rd)}
+.sa{background:var(--amd)}.sa .lbl,.sa .val{color:var(--am)}
+.sg{background:var(--grd)}.sg .lbl,.sg .val{color:var(--gr)}
+.sn{background:#fff;border:1px solid var(--br)}.sn .lbl{color:var(--mu)}.sn .val{color:var(--nv)}
+.sy{background:var(--yd)}.sy .lbl{color:var(--am)}.sy .val{color:var(--nv)}
+/* pill */
+.pill{display:inline-block;font-size:10px;padding:2px 9px;border-radius:20px;font-weight:500}
+.pr{background:var(--rdd);color:var(--rd)}.pa{background:var(--amd);color:var(--am)}
+.pg{background:var(--grd);color:var(--gr)}.py{background:var(--yd);color:var(--am)}
+.pn{background:rgba(255,255,255,.08);color:rgba(255,255,255,.6)}.pb2{background:var(--bld);color:var(--bl)}
+/* grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.g32{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+/* row */
+.row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--br);font-size:13px}
+.row:last-child{border-bottom:none}
+.rowd{border-color:var(--brd)}
+.ri{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.rir{background:var(--rdd)}.ria{background:var(--amd)}.rig{background:var(--grd)}.riy{background:var(--yd)}
+.rb{flex:1}.rt{font-weight:500;color:var(--nv);margin-bottom:2px}.rtw{font-weight:500;color:#fff;margin-bottom:2px}
+.rs{font-size:12px;color:var(--mu);line-height:1.5}.rsd{font-size:12px;color:rgba(255,255,255,.45);line-height:1.5}
+/* score bar */
+.sbt{height:7px;background:rgba(0,0,0,.08);border-radius:3px;overflow:hidden;margin-top:3px}
+.sbf{height:7px;border-radius:3px}
+/* win check */
+.wck{width:24px;height:24px;border-radius:50%;background:var(--grd);color:var(--gbr);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px}
+/* cover */
+.cdeco{position:absolute;right:0;top:0;bottom:0;width:30%;background:linear-gradient(135deg,rgba(242,201,76,.07) 0%,transparent 100%);border-left:1px solid rgba(242,201,76,.08)}
+.clogo{position:absolute;top:32px;right:52px;text-align:right}
+.snum{position:absolute;top:24px;right:52px;font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,.2)}
+.snumd{position:absolute;top:24px;right:52px;font-family:'DM Mono',monospace;font-size:10px;color:rgba(27,43,75,.2)}
+/* apt */
+.apt{width:100%;border-collapse:collapse}
+.apt th{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);font-weight:500;text-align:left;padding:0 8px 7px;border-bottom:2px solid var(--br)}
+.apt td{font-size:12px;padding:7px 8px;border-bottom:1px solid var(--br);vertical-align:top}
+.apt tr:last-child td{border-bottom:none}
+/* anim */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.slide.active .a1{animation:fadeUp .4s .05s ease both}
+.slide.active .a2{animation:fadeUp .4s .15s ease both}
+.slide.active .a3{animation:fadeUp .4s .25s ease both}
+.slide.active .a4{animation:fadeUp .4s .35s ease both}
+.slide.active .a5{animation:fadeUp .4s .45s ease both}
+
+/* ══════════════════════════════════════════
+   TRACKER PANEL
+══════════════════════════════════════════ */
+.tracker{display:grid;grid-template-columns:240px 1fr;height:100%;overflow:hidden}
+
+/* sidebar */
+.tsidebar{border-right:1px solid rgba(255,255,255,.07);padding:20px 0;overflow-y:auto;background:var(--nv)}
+.tslbl{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.25);font-weight:500;padding:0 16px 6px}
+.tsnav{width:100%;display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:7px;border:none;background:none;cursor:pointer;text-align:left;transition:all .2s;margin-bottom:2px}
+.tsnav:hover{background:rgba(255,255,255,.05)}
+.tsnav.on{background:rgba(242,201,76,.1)}
+.tsdot{width:7px;height:7px;border-radius:50%;border:2px solid currentColor;flex-shrink:0;transition:all .3s}
+.tsdot.full{background:currentColor}
+.tstext{flex:1}
+.tsname{font-size:12px;font-weight:500;color:rgba(255,255,255,.8)}
+.tsnav.on .tsname{color:var(--y)}
+.tsprog{font-size:10px;color:rgba(255,255,255,.3);font-family:'DM Mono',monospace}
+.tspbar{height:2px;background:rgba(255,255,255,.08);border-radius:1px;margin-top:2px;overflow:hidden}
+.tspfill{height:2px;border-radius:1px;transition:width .4s ease}
+.tsdiv{height:1px;background:rgba(255,255,255,.07);margin:12px 14px}
+.ts-overall{margin:0 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:12px}
+.ts-ot{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:6px}
+.ts-on{font-family:'DM Serif Display',serif;font-size:28px;color:var(--y);line-height:1;margin-bottom:2px}
+.ts-os{font-size:11px;color:rgba(255,255,255,.3)}
+.ts-ob{height:5px;background:rgba(255,255,255,.07);border-radius:3px;margin-top:8px;overflow:hidden}
+.ts-of{height:5px;background:var(--y);border-radius:3px;transition:width .6s ease}
+
+/* main tracker area */
+.tmain{overflow-y:auto;background:var(--nv)}
+.tmain-inner{padding:28px 36px 80px;max-width:820px}
+
+/* score ladder */
+.sladder{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:18px 22px;margin-bottom:36px}
+.sladder-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:14px;display:flex;justify-content:space-between}
+.ltrack{position:relative;height:6px;background:rgba(255,255,255,.08);border-radius:3px;margin-bottom:18px}
+.lfill{position:absolute;left:0;top:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--y),var(--gbr));transition:width .6s ease}
+.lmiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.lm{text-align:center;opacity:.4;transition:opacity .3s}
+.lm.hit{opacity:1}
+.lm-pct{font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:1px}
+.lm-lbl{font-size:10px;color:rgba(255,255,255,.4);line-height:1.3}
+
+/* phase block */
+.pblock{margin-bottom:40px;scroll-margin-top:70px}
+.phead{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px;cursor:pointer;user-select:none}
+.pnum{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:16px;flex-shrink:0;border:1px solid rgba(255,255,255,.08)}
+.phead-text{flex:1}
+.ptag{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:500;margin-bottom:2px}
+.ptitle{font-family:'DM Serif Display',serif;font-size:20px;color:#fff;margin-bottom:3px}
+.pmeta{font-size:12px;color:rgba(255,255,255,.35);display:flex;align-items:center;gap:10px}
+.ppwrap{display:flex;align-items:center;gap:8px;margin-top:5px}
+.pptrack{flex:1;height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;max-width:180px}
+.ppfill{height:3px;border-radius:2px;transition:width .4s ease}
+.pptxt{font-size:10px;font-family:'DM Mono',monospace;color:rgba(255,255,255,.3)}
+.pci{color:rgba(255,255,255,.25);font-size:16px;padding-top:8px;transition:transform .3s;flex-shrink:0}
+.pblock.col .pci{transform:rotate(-90deg)}
+.pbody{transition:all .3s ease;overflow:hidden}
+.pblock.col .pbody{max-height:0!important;opacity:0}
+
+/* task group */
+.tgrp{margin-bottom:16px}
+.tghdr{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.25);font-weight:500;padding:0 0 7px 46px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:2px}
+
+/* task item */
+.titem{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:9px;border:1px solid transparent;margin-bottom:2px;position:relative}
+.titem:hover{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.06)}
+.titem.done{opacity:.5}
+.tchk{width:19px;height:19px;border-radius:5px;border:1.5px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .2s;background:rgba(255,255,255,.03);cursor:pointer}
+.titem:hover .tchk{border-color:rgba(255,255,255,.4)}
+.tchk-tick{opacity:0;font-size:10px;transition:all .2s;transform:scale(.5)}
+.titem.done .tchk-tick{opacity:1;transform:scale(1)}
+.titem.done .tchk{border-color:transparent}
+.tcontent{flex:1;min-width:0;cursor:pointer}
+.tname{font-size:13px;font-weight:500;color:#fff;margin-bottom:2px;transition:all .2s}
+.titem.done .tname{text-decoration:line-through;color:rgba(255,255,255,.35)}
+.tdetail-preview{font-size:12px;color:rgba(255,255,255,.35);line-height:1.4}
+.titem.done .tdetail-preview{color:rgba(255,255,255,.2)}
+.ttags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.ttag{font-size:10px;padding:1px 7px;border-radius:20px;font-family:'DM Mono',monospace;border:1px solid}
+.t-entra{color:#60A5FA;border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.06)}
+.t-intune{color:#A78BFA;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.06)}
+.t-purview{color:#34D399;border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.06)}
+.t-arc{color:#FBBF24;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.06)}
+.t-defender{color:#F87171;border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.06)}
+.t-exchange{color:#FB923C;border-color:rgba(251,146,60,.3);background:rgba(251,146,60,.06)}
+.t-sp{color:#4ADE80;border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.06)}
+.t-score{color:var(--y);border-color:rgba(242,201,76,.3);background:rgba(242,201,76,.06)}
+.texpand{font-size:10px;color:rgba(255,255,255,.25);margin-top:3px;display:flex;align-items:center;gap:4px}
+.texpand::before{content:'';display:block;width:10px;height:1px;background:currentColor}
+
+/* phase complete banner */
+.pcbanner{display:none;align-items:center;gap:8px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2);border-radius:9px;padding:9px 14px;font-size:12px;color:var(--gbr);margin-top:10px}
+.pcbanner.show{display:flex}
+
+/* ── DETAIL PANEL ── */
+.detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;opacity:0;pointer-events:none;transition:opacity .25s}
+.detail-overlay.open{opacity:1;pointer-events:all}
+.detail-panel{position:fixed;right:0;top:0;bottom:0;width:520px;background:var(--nm);border-left:1px solid rgba(255,255,255,.08);z-index:301;transform:translateX(100%);transition:transform .3s ease;overflow-y:auto;display:flex;flex-direction:column}
+.detail-panel.open{transform:translateX(0)}
+.dp-header{padding:20px 24px 16px;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;display:flex;align-items:flex-start;gap:14px}
+.dp-close{background:rgba(255,255,255,.06);border:none;color:rgba(255,255,255,.5);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.dp-close:hover{background:rgba(255,255,255,.12);color:#fff}
+.dp-title{font-family:'DM Serif Display',serif;font-size:20px;color:#fff;line-height:1.3;flex:1}
+.dp-body{padding:20px 24px;flex:1}
+.dp-section{margin-bottom:20px}
+.dp-section-title{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);font-weight:500;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.dp-section-title::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.07)}
+.dp-why{font-size:13px;color:rgba(255,255,255,.65);line-height:1.75;background:rgba(255,255,255,.03);border-radius:8px;padding:14px;border-left:2px solid var(--y)}
+.dp-steps{list-style:none;counter-reset:steps}
+.dp-step{counter-increment:steps;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.dp-step:last-child{border-bottom:none}
+.dp-step-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-family:'DM Mono',monospace}
+.dp-step-text{font-size:13px;color:rgba(255,255,255,.7);line-height:1.6;flex:1}
+.dp-step-text strong{color:#fff}
+.dp-path{font-family:'DM Mono',monospace;font-size:11px;color:var(--y);background:rgba(242,201,76,.08);border-radius:6px;padding:8px 12px;line-height:1.7;word-break:break-all}
+.dp-path-arr{color:rgba(242,201,76,.4);margin:0 4px}
+.dp-warn{background:var(--rdd);border:1px solid rgba(192,57,43,.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--rd);line-height:1.6;display:flex;gap:8px}
+.dp-dep{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.15);border-radius:8px;padding:10px 14px;font-size:12px;color:#93C5FD;line-height:1.6}
+.dp-time{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border-radius:6px;padding:5px 10px;font-size:12px;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace}
+.dp-footer{padding:16px 24px;border-top:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.dp-done-btn{width:100%;padding:11px;background:var(--y);border:none;border-radius:9px;color:var(--nv);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.dp-done-btn:hover{background:#f5d060}
+.dp-done-btn.undone{background:rgba(255,255,255,.07);color:rgba(255,255,255,.5)}
+.dp-done-btn.undone:hover{background:rgba(255,255,255,.12);color:#fff}
+
+/* phase colours */
+.p1c{--pc:#F2C94C;--pd:rgba(242,201,76,.12)}
+.p2c{--pc:#60A5FA;--pd:rgba(96,165,250,.12)}
+.p3c{--pc:#A78BFA;--pd:rgba(167,139,250,.12)}
+.p4c{--pc:#34D399;--pd:rgba(52,211,153,.12)}
+.p5c{--pc:#FB923C;--pd:rgba(251,146,60,.12)}
+.pblock .pnum{color:var(--pc);background:var(--pd)}
+.pblock .ptag{color:var(--pc)}
+.pblock .ppfill{background:var(--pc)}
+.pblock .titem.done .tchk{background:var(--pc)}
+.pblock .titem.done .tchk-tick{color:var(--nv)}
+.pblock .titem:hover .tchk{border-color:var(--pc)}
+
+/* confetti */
+.conf{position:fixed;pointer-events:none;z-index:9999;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="tb-brand">
+    <div class="tb-mark">TLC</div>
+    <div>
+      <div class="tb-name">M365 Security Project</div>
+      <div class="tb-sub">Cameron Darling · IT Manager · April 2026</div>
+    </div>
+  </div>
+  <div class="tb-tabs">
+    <button class="tb-tab on" onclick="switchTab('pres')">Director Presentation</button>
+    <button class="tb-tab" onclick="switchTab('tracker')">Security Tracker</button>
+  </div>
+  <div class="tb-right">
+    <div class="score-chip">
+      <span class="sc-lbl">Secure Score est.</span>
+      <span class="sc-val" id="hScore">34.56%</span>
+      <div class="sc-bar"><div class="sc-fill" id="hScoreBar" style="width:34.56%"></div></div>
+    </div>
+    <button class="reset-b" onclick="confirmReset()">Reset</button>
+  </div>
+</div>
+
+<div class="panels">
+
+<!-- ══════════════════════════════════════════
+     PRESENTATION PANEL
+══════════════════════════════════════════ -->
+<div class="panel on" id="panel-pres">
+<div class="pres">
+
+<!-- S1 COVER -->
+<div class="slide sd active" id="ps1">
+  <div class="cdeco"></div>
+  <div class="clogo"><div style="font-family:'DM Serif Display',serif;font-size:24px;color:#fff">TLC</div><div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--y);margin-top:2px">Tender Loving Care</div></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:660px">
+    <div class="tag ty a1" style="margin-bottom:24px">IT Security Review · April 2026</div>
+    <div class="h1 tw a2" style="margin-bottom:16px">Protecting TLC in a<br><span class="ry">changing threat landscape</span></div>
+    <div style="font-size:14px;color:rgba(255,255,255,.5);line-height:1.75;margin-bottom:34px;max-width:500px" class="a3">Following the transition from our previous IT provider, a comprehensive security audit of TLC's Microsoft 365 environment has been conducted. This report presents findings, immediate actions already taken, and the recommended path forward.</div>
+    <div style="display:flex;gap:24px" class="a4">
+      <div style="border-left:2px solid var(--y);padding-left:12px"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:3px">Prepared by</div><div style="font-size:12px;color:rgba(255,255,255,.8);font-weight:500">Cameron Darling — IT Manager</div></div>
+      <div style="border-left:2px solid var(--y);padding-left:12px"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:3px">Date</div><div style="font-size:12px;color:rgba(255,255,255,.8);font-weight:500">10 April 2026</div></div>
+      <div style="border-left:2px solid var(--y);padding-left:12px"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:3px">Classification</div><div style="font-size:12px;color:rgba(255,255,255,.8);font-weight:500">Confidential — Directors Only</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S2 INHERITED -->
+<div class="slide sl" id="ps2">
+  <div class="snumd">02 / 11</div>
+  <div class="tag td a1">Context</div>
+  <div class="h2 tn a2" style="margin-bottom:6px">What TLC inherited from the previous IT provider</div>
+  <div style="font-size:13px;color:var(--mu);margin-bottom:20px;max-width:580px" class="a3">In early 2025, TLC transitioned IT management in-house. A structured audit — initiated proactively — has revealed a number of significant gaps left unaddressed during the previous provider's tenure.</div>
+  <div class="g2 a4">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="cw" style="display:flex;gap:10px;align-items:flex-start"><div class="ri rir">⚠</div><div class="rb"><div class="rt">57 user accounts — never audited</div><div class="rs">Accounts from 2019 left open and unreviewed. Former staff, system accounts, and unlicensed users mixed with no clear ownership or lifecycle management.</div></div></div>
+      <div class="cw" style="display:flex;gap:10px;align-items:flex-start"><div class="ri rir">⚠</div><div class="rb"><div class="rt">No security baseline ever established</div><div class="rs">No MFA enforcement, no Conditional Access, no device management, no data protection controls. None configured during the previous provider's management of the tenant.</div></div></div>
+      <div class="cw" style="display:flex;gap:10px;align-items:flex-start"><div class="ri rir">⚠</div><div class="rb"><div class="rt">Licences assigned incorrectly or wastefully</div><div class="rs">Paid licences on blocked accounts, shared mailboxes incorrectly licensed, and a Chaseley House account still active despite the property sale in progress.</div></div></div>
+      <div class="cw" style="display:flex;gap:10px;align-items:flex-start"><div class="ri rir">⚠</div><div class="rb"><div class="rt">Data Protection Officer role unassigned</div><div class="rs">The DPO contact address — a legal requirement under UK GDPR — was left pointing to a blocked account. Any data protection enquiries sent to TLC would have gone unanswered.</div></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="cy" style="padding:18px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--am);margin-bottom:8px;font-weight:500">Why this matters now</div><div style="font-size:13px;color:var(--nv);line-height:1.7">TLC processes <strong>special category personal data</strong> — health conditions, medication records, and personal care needs for every service user. Under UK GDPR, this carries the highest legal obligations.<br><br>The ICO does not distinguish between gaps inherited from a previous provider and gaps that exist today — it holds the <strong>current data controller accountable.</strong></div></div>
+      <div class="ca" style="padding:14px"><div style="font-size:12px;color:var(--am);font-weight:500;margin-bottom:3px">ICO enforcement context</div><div style="font-size:12px;color:var(--nv);line-height:1.6">Fines for inadequate data protection in a care setting can reach <strong>£17.5 million</strong> or 4% of annual turnover. A single reported breach where controls are found absent is sufficient for a full investigation.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S3 SECURE SCORE -->
+<div class="slide sw" id="ps3">
+  <div class="snumd">03 / 11</div>
+  <div class="tag td a1">Security Posture</div>
+  <div class="h2 tn a2" style="margin-bottom:18px">Microsoft Secure Score: <span style="color:var(--rd)">34.56%</span></div>
+  <div class="g32 a3" style="margin-bottom:14px">
+    <div class="cw" style="display:flex;align-items:center;gap:22px">
+      <svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#F0EEE8" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="#C0392B" stroke-width="10" stroke-dasharray="264" stroke-dashoffset="173" stroke-linecap="round" transform="rotate(-90 50 50)"/><text x="50" y="46" text-anchor="middle" font-family="DM Serif Display,serif" font-size="18" fill="#111827">34.56</text><text x="50" y="60" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="9" fill="#6B7A99">out of 100</text></svg>
+      <div style="flex:1">
+        <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="color:var(--mu)">Identity</span><span style="font-weight:500;color:var(--gr)">71.21%</span></div><div class="sbt"><div class="sbf" style="width:71.21%;background:var(--gr)"></div></div></div>
+        <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="color:var(--mu)">Applications</span><span style="font-weight:500;color:var(--am)">23.86%</span></div><div class="sbt"><div class="sbf" style="width:23.86%;background:var(--am)"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="color:var(--mu)">Data protection</span><span style="font-weight:500;color:var(--rd)">0%</span></div><div class="sbt"><div class="sbf" style="width:0%;background:var(--rd)"></div></div></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="sn stat"><div class="lbl">Industry average</div><div class="val" style="color:var(--nv)">~50%</div><div class="dsc">TLC is 15 points below benchmark for organisations of similar size</div></div>
+      <div class="sr stat"><div class="lbl">Data score</div><div class="val">0%</div><div class="dsc">No sensitivity labels, no DLP policies, no file classification in place</div></div>
+    </div>
+  </div>
+  <div class="cr2 a4" style="display:flex;gap:12px;align-items:flex-start">
+    <div style="font-size:20px;flex-shrink:0">⚠</div>
+    <div><div style="font-size:13px;color:var(--rd);font-weight:500;margin-bottom:3px">A data score of 0% means the following right now</div><div style="font-size:13px;color:var(--nv);line-height:1.7">No controls exist to prevent a staff member emailing a client care plan to a personal address, sharing a SharePoint document publicly, or downloading sensitive files to an unmanaged personal device. Every document in SharePoint and OneDrive is unclassified and unprotected.</div></div>
+  </div>
+</div>
+
+<!-- S4 SIGN-IN AUDIT -->
+<div class="slide sl" id="ps4">
+  <div class="snumd">04 / 11</div>
+  <div class="tag td a1">Sign-in Audit · 7 days · 193 events</div>
+  <div class="h2 tn a2" style="margin-bottom:18px">What the sign-in logs revealed</div>
+  <div class="g4 a3" style="margin-bottom:16px">
+    <div class="sr stat"><div class="lbl">No MFA</div><div class="val">71%</div><div class="dsc">137 of 193 sign-ins — password only</div></div>
+    <div class="sr stat"><div class="lbl">Unmanaged devices</div><div class="val">100%</div><div class="dsc">Every sign-in from an unmanaged device</div></div>
+    <div class="sr stat"><div class="lbl">CA policies</div><div class="val">0</div><div class="dsc">Not applied to a single sign-in</div></div>
+    <div class="sa stat"><div class="lbl">Personal devices</div><div class="val">6+</div><div class="dsc">Confirmed sign-ins from personal iPhones</div></div>
+  </div>
+  <div class="g2 a4">
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);margin-bottom:7px;font-weight:500">Zero MFA — sign-ins this week</div>
+      <div class="cw" style="padding:8px 14px">
+        <div class="row" style="padding:6px 0"><div class="rb"><div class="rt">Cathy Williams — Managing Director</div><div class="rs">20 sign-ins · Ashtead, Surrey · password only</div></div><span class="pill pr">Critical</span></div>
+        <div class="row" style="padding:6px 0"><div class="rb"><div class="rt">Helen Darling — Managing Director</div><div class="rs">8 sign-ins · Bexley / London · password only</div></div><span class="pill pr">Critical</span></div>
+        <div class="row" style="padding:6px 0"><div class="rb"><div class="rt">Olwen Dean — Managing Director</div><div class="rs">5 sign-ins · Bexley / London · password only</div></div><span class="pill pr">Critical</span></div>
+        <div class="row" style="padding:6px 0"><div class="rb"><div class="rt">Kerry Brown — Care Manager</div><div class="rs">9 sign-ins · Bromley / Anglesey · password only</div></div><span class="pill pa">High</span></div>
+        <div class="row" style="padding:6px 0"><div class="rb"><div class="rt">Sarah Roberts — Finance Manager</div><div class="rs">6 sign-ins · WFH · password only</div></div><span class="pill pa">High</span></div>
+        <div class="row" style="padding:6px 0"><div class="rb"><div class="rt">+ 8 further accounts</div><div class="rs">Sophie Lowe · Kelsey John · Sinead Chapman · Cai Williams · Amanda Jones · Dilwyn Williams + others</div></div><span class="pill pa">High</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="cr2"><div style="font-size:12px;font-weight:500;color:var(--rd);margin-bottom:4px">What this means in plain terms</div><div style="font-size:12px;color:var(--nv);line-height:1.65">All three Managing Directors are signing in using a password alone. A single phishing email capturing any one of these passwords gives an attacker complete, undetected access to everything that account can reach — email, care records, SharePoint, and financial data.</div></div>
+      <div class="ca"><div style="font-size:12px;font-weight:500;color:var(--am);margin-bottom:4px">Personal device access confirmed</div><div style="font-size:12px;color:var(--nv);line-height:1.65">Care staff signing into work systems on personal iPhones with zero device management. If a device is lost or a staff member leaves, TLC has no mechanism to remove company or client data from it.</div></div>
+      <div class="cb"><div style="font-size:12px;font-weight:500;color:var(--bl);margin-bottom:4px">Action already taken today</div><div style="font-size:12px;color:var(--nv);line-height:1.65">MFA enforced across all accounts as of this morning. Every user will be required to register a second factor on their next sign-in.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S5 RISKS -->
+<div class="slide sw" id="ps5">
+  <div class="snumd">05 / 11</div>
+  <div class="tag td a1">Risk Assessment</div>
+  <div class="h2 tn a2" style="margin-bottom:18px">Specific risks identified</div>
+  <div class="g2 a3">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="cr2" style="display:flex;gap:10px"><div class="ri rir">🔓</div><div><div class="rt" style="margin-bottom:2px">No multi-factor authentication</div><div class="rs">71% of sign-ins used password only. One compromised password = full account access. Three MDs, Finance Manager, and Care Manager all affected.</div><div style="margin-top:4px"><span class="pill pr">Critical — fixed today</span></div></div></div>
+      <div class="cr2" style="display:flex;gap:10px"><div class="ri rir">📱</div><div><div class="rt" style="margin-bottom:2px">Personal devices accessing client data</div><div class="rs">Care staff on personal iPhones with no controls. No way to remove data on departure. No visibility of what is held on the device.</div><div style="margin-top:4px"><span class="pill pr">Critical</span></div></div></div>
+      <div class="cr2" style="display:flex;gap:10px"><div class="ri rir">🌐</div><div><div class="rt" style="margin-bottom:2px">No web content filtering</div><div class="rs">Staff can access any website from company devices with no restriction or policy control. Compliance and liability gap for a regulated care provider.</div><div style="margin-top:4px"><span class="pill pr">Critical</span></div></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="ca" style="display:flex;gap:10px"><div class="ri ria">📂</div><div><div class="rt" style="margin-bottom:2px">No data loss prevention</div><div class="rs">Nothing prevents staff emailing care plans to personal addresses or sharing documents externally. Data score of 0% confirms no protective controls exist.</div><div style="margin-top:4px"><span class="pill pa">High</span></div></div></div>
+      <div class="ca" style="display:flex;gap:10px"><div class="ri ria">👤</div><div><div class="rt" style="margin-bottom:2px">Ghost accounts and uncontrolled access</div><div class="rs">Accounts from 2019 left open and unblocked. Paid licences on blocked accounts. Former staff accounts unlicensed but not blocked.</div><div style="margin-top:4px"><span class="pill pa">High — partly fixed today</span></div></div></div>
+      <div class="ca" style="display:flex;gap:10px"><div class="ri ria">💾</div><div><div class="rt" style="margin-bottom:2px">No device encryption enforcement</div><div class="rs">No requirement for BitLocker, OS currency, or compliance before accessing systems. A lost unencrypted laptop = unprotected data.</div><div style="margin-top:4px"><span class="pill pa">High</span></div></div></div>
+      <div class="cw" style="display:flex;gap:10px;border:1px solid var(--br)"><div class="ri" style="background:var(--bld)">💸</div><div><div class="rt" style="margin-bottom:2px">£41+/month wasted licence spend</div><div class="rs">Licences on blocked accounts, incorrectly licensed shared mailboxes, and over-tiered users. Cleaned up today.</div><div style="margin-top:4px"><span class="pill pg">Saving recovered today</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S6 DPO -->
+<div class="slide sd" id="ps6">
+  <div class="snum">06 / 11</div>
+  <div class="tag ty a1">UK GDPR · Legal Requirement</div>
+  <div class="h2 tw a2" style="margin-bottom:6px">The Data Protection Officer gap</div>
+  <div style="font-size:13px;color:rgba(255,255,255,.45);margin-bottom:20px;max-width:600px" class="a3">This finding requires a decision from the board — it cannot be resolved by IT alone.</div>
+  <div class="g2 a4">
+    <div class="cd">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--y);margin-bottom:10px;font-weight:500">What is a Data Protection Officer?</div>
+      <div style="font-size:13px;color:rgba(255,255,255,.65);line-height:1.75">A DPO is the named person legally responsible for ensuring TLC handles personal data lawfully under UK GDPR. Their responsibilities include:<br><br>
+      <span style="color:rgba(255,255,255,.4)">→</span> <strong style="color:#fff">Subject Access Requests</strong> — if anyone asks "what data do you hold on me?", the DPO coordinates the response. TLC has <strong style="color:var(--y)">30 days</strong> to reply under law.<br><br>
+      <span style="color:rgba(255,255,255,.4)">→</span> <strong style="color:#fff">Data breach management</strong> — if personal data is lost or shared incorrectly, the DPO decides whether to report to the ICO. The window is <strong style="color:var(--y)">72 hours</strong> from discovery.<br><br>
+      <span style="color:rgba(255,255,255,.4)">→</span> <strong style="color:#fff">Advising on data decisions</strong> — any new system, data sharing, or change to how TLC processes data should involve the DPO first.<br><br>
+      <span style="color:rgba(255,255,255,.4)">→</span> <strong style="color:#fff">Staff training</strong> on data obligations.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:rgba(192,57,43,.15);border:1px solid rgba(192,57,43,.3);border-radius:12px;padding:16px 18px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--rd);margin-bottom:8px;font-weight:500">The finding</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.75);line-height:1.75">The address <span style="font-family:'DM Mono',monospace;color:var(--y);font-size:11px">dpo@tenderlovingcare.org.uk</span> — TLC's public data protection contact — is currently assigned to a <strong style="color:#fff">blocked former employee's account.</strong><br><br>Any Subject Access Request sent to TLC is going nowhere. Any ICO correspondence is undelivered. This was not flagged by the previous IT provider at any point during their tenure.</div>
+      </div>
+      <div class="cy">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--am);margin-bottom:6px;font-weight:500">Does TLC need a DPO?</div>
+        <div style="font-size:13px;color:var(--nv);line-height:1.7">Yes. As a domiciliary care provider processing health data at scale, TLC meets the criteria for a mandatory DPO under UK GDPR Article 37.<br><br><strong>Required board action:</strong> Nominate a named individual to own the DPO role. IT can reassign the email alias immediately once confirmed.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S7 FIXED -->
+<div class="slide sm" id="ps7">
+  <div class="snum">07 / 11</div>
+  <div class="tag ty a1">Actions Already Taken Today</div>
+  <div class="h2 tw a2" style="margin-bottom:6px">What has already been fixed</div>
+  <div style="font-size:13px;color:rgba(255,255,255,.4);margin-bottom:20px;max-width:560px" class="a3">The following have been completed as part of the audit process at no additional cost to TLC, before this meeting took place.</div>
+  <div class="g2 a4">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="cd" style="display:flex;gap:10px"><div class="wck">✓</div><div><div class="rtw" style="margin-bottom:2px">MFA enforced across all 28 accounts</div><div class="rsd">Multi-factor authentication required on every sign-in from this morning. All three MDs will be prompted on next login.</div><div style="margin-top:4px"><span class="pill pg">Immediate risk reduction</span></div></div></div>
+      <div class="cd" style="display:flex;gap:10px"><div class="wck">✓</div><div><div class="rtw" style="margin-bottom:2px">Ghost accounts blocked and cleaned up</div><div class="rsd">Accounts from 2019 that were unlicensed but not blocked have been secured. Includes the previous MSP's admin account — blocked and marked for review.</div><div style="margin-top:4px"><span class="pill pg">Security risk removed</span></div></div></div>
+      <div class="cd" style="display:flex;gap:10px"><div class="wck">✓</div><div><div class="rtw" style="margin-bottom:2px">Licences removed from inactive accounts</div><div class="rsd">Rosina Carpenter (blocked), TLC Office (converted to shared mailbox), Lewis Williams, Maisie Williams — all unlicensed. TLC Admin account — no licence required for portal-only access.</div><div style="margin-top:4px"><span class="pill py">£41+/month saved from today</span></div></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="cd" style="display:flex;gap:10px"><div class="wck">✓</div><div><div class="rtw" style="margin-bottom:2px">All 28 users given correct titles and departments</div><div class="rsd">Previously many accounts had no role information — making audit reporting, licence management, and policy targeting impossible.</div><div style="margin-top:4px"><span class="pill pg">Audit readiness improved</span></div></div></div>
+      <div class="cd" style="display:flex;gap:10px"><div class="wck">✓</div><div><div class="rtw" style="margin-bottom:2px">Admin account structure corrected</div><div class="rsd">Dedicated admin account separated from day-to-day IT account. Licence removed — admin portal access requires no M365 licence. Audit trail now properly attributed.</div><div style="margin-top:4px"><span class="pill pg">Best practice achieved</span></div></div></div>
+      <div class="cg" style="padding:14px 16px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gr);margin-bottom:5px;font-weight:500">Net saving secured today</div><div style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--gbr);margin-bottom:2px">£41+<span style="font-size:15px;font-weight:400">/month</span></div><div style="font-size:11px;color:rgba(255,255,255,.45)">= £492+/year · Before any upgrade is approved</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S8 COST -->
+<div class="slide sl" id="ps8">
+  <div class="snumd">08 / 11</div>
+  <div class="tag td a1">The Proposal</div>
+  <div class="h2 tn a2" style="margin-bottom:18px">Cost comparison — current vs recommended</div>
+  <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:0;align-items:start" class="a3">
+    <div class="cw" style="padding:20px">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--mu);margin-bottom:5px">Current monthly spend</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:40px;color:var(--nv);line-height:1;margin-bottom:2px">£617</div>
+      <div style="font-size:11px;color:var(--mu);margin-bottom:14px">per month · ex VAT · ~34 seats inc ghost accounts</div>
+      <div class="row" style="font-size:12px"><span style="color:var(--mu);flex:1">M365 Business Standard (28)</span><span style="font-weight:500">£287.00</span></div>
+      <div class="row" style="font-size:12px"><span style="color:var(--mu);flex:1">M365 Business Basic (4)</span><span style="font-weight:500">£19.32</span></div>
+      <div class="row" style="font-size:12px"><span style="color:var(--mu);flex:1">Exchange Online add-ons</span><span style="font-weight:500">£9.81</span></div>
+      <div class="row" style="font-size:12px"><span style="color:var(--mu);flex:1">Sophos MDR Endpoint (23)</span><span style="font-weight:500">£88.55</span></div>
+      <div class="row" style="font-size:12px"><span style="color:var(--mu);flex:1">Managed Backup</span><span style="font-weight:500">£167.00</span></div>
+      <div class="row" style="font-size:12px"><span style="color:var(--mu);flex:1">Wix + AnyDesk</span><span style="font-weight:500">£45.59</span></div>
+      <div style="margin-top:10px;padding:9px 12px;background:var(--rdd);border-radius:7px;font-size:11px;color:var(--rd)">No CA · No device mgmt · No DLP · No web filtering · No DPO</div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;padding:0 12px;padding-top:60px;font-size:20px;color:var(--mu)">→</div>
+    <div style="background:var(--nv);border-radius:12px;border:2px solid var(--y);padding:20px;position:relative">
+      <div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--y);color:var(--nv);font-size:10px;font-weight:500;padding:2px 12px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap">Recommended</div>
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--y);margin-bottom:5px">Proposed monthly spend</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:40px;color:#fff;line-height:1;margin-bottom:2px">£695</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.4);margin-bottom:14px">per month · ex VAT · 28 correctly licensed users</div>
+      <div class="row rowd" style="font-size:12px"><span style="color:rgba(255,255,255,.45);flex:1">M365 Business Premium (26)</span><span style="font-weight:500;color:#fff">£514.80</span></div>
+      <div class="row rowd" style="font-size:12px"><span style="color:rgba(255,255,255,.45);flex:1">M365 Business Basic (2)</span><span style="font-weight:500;color:#fff">£9.66</span></div>
+      <div class="row rowd" style="font-size:12px"><span style="color:rgba(255,255,255,.45);flex:1">Sophos + Backup (retained)</span><span style="font-weight:500;color:#fff">£255.55</span></div>
+      <div class="row rowd" style="font-size:12px"><span style="color:rgba(255,255,255,.45);flex:1">GoDaddy domain</span><span style="font-weight:500;color:#fff">£1.00</span></div>
+      <div class="row rowd" style="font-size:12px"><span style="color:var(--gbr);flex:1">Wix + AnyDesk removed</span><span style="font-weight:500;color:var(--gbr)">–£45.59</span></div>
+      <div style="margin-top:10px;padding:9px 12px;background:rgba(52,211,153,.1);border-radius:7px;font-size:11px;color:var(--gbr)">Full CA · Intune · Defender · DLP · Sensitivity labels · MAM · Web filtering</div>
+    </div>
+  </div>
+  <div style="margin-top:10px;background:#fff;border-radius:7px;padding:9px 14px;border:1px solid var(--br);font-size:11px;color:var(--mu)" class="a4">⚠ M365 Business Premium estimated at £19.80/user/month — formal quote to be obtained from ARC (UK) Systems Ltd. All figures ex VAT.</div>
+</div>
+
+<!-- S9 WHAT PREMIUM ADDS -->
+<div class="slide sd" id="ps9">
+  <div class="snum">09 / 11</div>
+  <div class="tag ty a1">The Investment</div>
+  <div class="h2 tw a2" style="margin-bottom:5px">£78 more per month — here is exactly what that buys</div>
+  <div style="font-size:13px;color:rgba(255,255,255,.4);margin-bottom:18px;max-width:580px" class="a3">Every item below directly addresses a risk identified in this audit.</div>
+  <div class="g3 a4" style="margin-bottom:14px">
+    <div class="cd"><div style="font-size:17px;margin-bottom:7px">🛡️</div><div class="rtw" style="margin-bottom:3px">Conditional Access</div><div class="rsd" style="margin-bottom:6px">Block sign-ins from personal or unmanaged devices. Enforce MFA intelligently. Stop access from unexpected locations. Currently: 0 policies.</div><span class="pill pg">Fixes sign-in risk</span></div>
+    <div class="cd"><div style="font-size:17px;margin-bottom:7px">📱</div><div class="rtw" style="margin-bottom:3px">Intune Device Management</div><div class="rsd" style="margin-bottom:6px">Manage all staff devices centrally. Remotely wipe company data from a lost device or leaver's personal phone without touching personal content.</div><span class="pill pg">Fixes BYOD risk</span></div>
+    <div class="cd"><div style="font-size:17px;margin-bottom:7px">🔍</div><div class="rtw" style="margin-bottom:3px">Defender for Business</div><div class="rsd" style="margin-bottom:6px">Endpoint protection and web content filtering. Prevents staff accessing inappropriate websites from company devices. Currently no controls exist.</div><span class="pill pg">Fixes web access risk</span></div>
+    <div class="cd"><div style="font-size:17px;margin-bottom:7px">🏷️</div><div class="rtw" style="margin-bottom:3px">Data Loss Prevention</div><div class="rsd" style="margin-bottom:6px">Prevent client care plans and sensitive documents from being emailed externally or shared without authorisation. Currently: nothing blocks this.</div><span class="pill pg">Fixes data sharing risk</span></div>
+    <div class="cd"><div style="font-size:17px;margin-bottom:7px">📋</div><div class="rtw" style="margin-bottom:3px">Sensitivity Labels</div><div class="rsd" style="margin-bottom:6px">Classify every document — Public, Internal, Confidential, Highly Confidential. Labels travel with the file. Takes the data score from 0%.</div><span class="pill py">Data score from 0%</span></div>
+    <div class="cd"><div style="font-size:17px;margin-bottom:7px">✅</div><div class="rtw" style="margin-bottom:3px">Teams Remote Access</div><div class="rsd" style="margin-bottom:6px">Full remote desktop built into Teams — included in Premium. Removes AnyDesk entirely, saving £320/year and a third-party access tool from the network.</div><span class="pill py">Saves £320/year</span></div>
+  </div>
+  <div style="background:var(--yd);border:1px solid rgba(242,201,76,.25);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:18px" class="a5">
+    <div style="font-family:'DM Serif Display',serif;font-size:34px;color:var(--y);flex-shrink:0">£78</div>
+    <div style="font-size:13px;color:rgba(255,255,255,.55);line-height:1.65">per month additional investment. A single ICO investigation starts at a cost that makes this upgrade irrelevant by comparison. These controls directly address every gap that would be cited in any enforcement action against a domiciliary care provider handling special category data.</div>
+  </div>
+</div>
+
+<!-- S10 ACTION PLAN -->
+<div class="slide sl" id="ps10">
+  <div class="snumd">10 / 11</div>
+  <div class="tag td a1">Action Plan</div>
+  <div class="h2 tn a2" style="margin-bottom:5px">What happens next — in order</div>
+  <div style="font-size:13px;color:var(--mu);margin-bottom:18px;max-width:580px" class="a3">A phased approach over 7 weeks to bring the Secure Score from 34% to 70%+. A full interactive tracker is available for ongoing progress monitoring.</div>
+  <div class="a4">
+    <table class="apt">
+      <thead><tr><th style="width:76px">Phase</th><th>Key actions</th><th style="width:90px">Timeline</th><th style="width:110px">Score target</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill" style="background:rgba(242,201,76,.15);color:#92620A">Phase 1</span><div style="font-size:10px;color:var(--mu);margin-top:2px">Foundation</div></td><td style="color:var(--nv)">Premium licence order with ARC · Build Entra security groups · DPO alias assigned · Archive mailboxes enabled · Admin account structure finalised</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)">Weeks 1–2</td><td><div style="font-size:12px;font-weight:500;color:var(--nv)">Governance secured</div></td></tr>
+        <tr><td><span class="pill pb2">Phase 2</span><div style="font-size:10px;color:var(--mu);margin-top:2px">Cond. Access</div></td><td style="color:var(--nv)">6 CA policies built in report-only · MFA formalised · Legacy auth blocked · Compliant device requirement · BYOD app protection · Risk-based sign-in policy · Switch to Enabled</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)">Weeks 2–3</td><td><div style="font-size:12px;font-weight:500;color:var(--bl)">~52%</div><div style="font-size:10px;color:var(--mu)">+17pts est.</div></td></tr>
+        <tr><td><span class="pill" style="background:rgba(167,139,250,.12);color:#6D28D9">Phase 3</span><div style="font-size:10px;color:var(--mu);margin-top:2px">Intune</div></td><td style="color:var(--nv)">Windows + iOS compliance policies · BitLocker silent enforcement · USB storage disabled · Defender antivirus profile · Web content filtering · App protection for BYOD · Device enrolment + Autopilot</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)">Weeks 3–5</td><td><div style="font-size:12px;font-weight:500;color:#7C3AED">~63%</div><div style="font-size:10px;color:var(--mu)">+11pts est.</div></td></tr>
+        <tr><td><span class="pill pg">Phase 4</span><div style="font-size:10px;color:var(--mu);margin-top:2px">Data Prot.</div></td><td style="color:var(--nv)">4 sensitivity labels in Purview · Label policy published · DLP for care plan sharing · DLP for NHS/NI numbers in email · Block anonymous SharePoint links · Email + SharePoint retention policies</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)">Weeks 5–7</td><td><div style="font-size:12px;font-weight:500;color:var(--gr)">~73%</div><div style="font-size:10px;color:var(--mu)">+10pts est.</div></td></tr>
+        <tr><td><span class="pill" style="background:rgba(251,146,60,.12);color:#C2410C">Phase 5</span><div style="font-size:10px;color:var(--mu);margin-top:2px">Monitoring</div></td><td style="color:var(--nv)">Defender alert notifications · M365 unusual activity alerts · Intune non-compliance notifications · Monthly: Secure Score, account review, device compliance, DLP matches · Quarterly director report</td><td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)">Week 7+</td><td><div style="font-size:12px;font-weight:500;color:var(--gr)">75%+</div><div style="font-size:10px;color:var(--mu)">Sustained</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px" class="a5">
+    <div class="cg" style="padding:11px 14px"><div style="font-size:10px;color:var(--gr);font-weight:500;margin-bottom:2px">Completed today</div><div style="font-size:12px;color:var(--nv)">MFA enforced · Accounts secured · Licences cleaned · £41+/mo saved</div></div>
+    <div class="cy" style="padding:11px 14px"><div style="font-size:10px;color:var(--am);font-weight:500;margin-bottom:2px">Requires board decision</div><div style="font-size:12px;color:var(--nv)">Approve Premium upgrade · Nominate DPO · Approve retention policy scope</div></div>
+    <div class="cb" style="padding:11px 14px"><div style="font-size:10px;color:var(--bl);font-weight:500;margin-bottom:2px">Next step if approved</div><div style="font-size:12px;color:var(--nv)">Request Premium quote from ARC · Begin Phase 1 this week · Phase 2 live within 3 weeks</div></div>
+  </div>
+</div>
+
+<!-- S11 CLOSE -->
+<div class="slide sd" id="ps11">
+  <div class="cdeco"></div>
+  <div class="clogo"><div style="font-family:'DM Serif Display',serif;font-size:24px;color:#fff">TLC</div><div style="font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--y);margin-top:2px">Tender Loving Care</div></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:680px">
+    <div class="tag ty a1" style="margin-bottom:24px">Summary & Recommendation</div>
+    <div class="h2 tw a2" style="margin-bottom:16px">The recommendation is clear.<br><span class="ry">The cost of inaction is higher.</span></div>
+    <div style="font-size:14px;color:rgba(255,255,255,.45);line-height:1.8;margin-bottom:28px;max-width:560px" class="a3">TLC processes some of the most sensitive personal data in existence. The audit has found that for the entirety of the previous IT provider's tenure, none of the baseline controls required to protect that data were in place.<br><br>The good news: the fixes are known, the costs are modest, and the work has already begun. MFA is live today. Ghost accounts are secured. £41/month has already been recovered.<br><br>The remaining investment — £78/month — delivers a fully secured, compliant, and auditable M365 environment.</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px" class="a4">
+      <div style="border-left:2px solid var(--rd);padding-left:14px"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:3px">Current Secure Score</div><div style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--rd)">34.56%</div><div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:2px">15pts below industry average</div></div>
+      <div style="border-left:2px solid var(--y);padding-left:14px"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:3px">Additional investment</div><div style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--y)">+£78/mo</div><div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:2px">After savings already recovered</div></div>
+      <div style="border-left:2px solid var(--gbr);padding-left:14px"><div style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin-bottom:3px">Target Secure Score</div><div style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--gbr)">75%+</div><div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:2px">Achievable within 7 weeks</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRES NAV -->
+<div class="pnav">
+  <button class="pnb" id="ppb" onclick="pgo(-1)" disabled>←</button>
+  <div class="pdots" id="pdt"></div>
+  <span class="pnlbl" id="pnl">1 / 11</span>
+  <button class="pnb" id="pnb2" onclick="pgo(1)">→</button>
+</div>
+</div><!-- /pres -->
+</div><!-- /panel-pres -->
+
+<!-- ══════════════════════════════════════════
+     TRACKER PANEL
+══════════════════════════════════════════ -->
+<div class="panel" id="panel-tracker">
+<div class="tracker">
+
+<!-- sidebar -->
+<div class="tsidebar">
+  <div style="padding:0 14px 12px">
+    <div class="tslbl" style="padding:0 0 6px">Project phases</div>
+    <button class="tsnav on" onclick="tscroll('tp1')" id="tnav1"><div class="tsdot p1c" style="color:#F2C94C"></div><div class="tstext"><div class="tsname">1 · Foundation</div><div class="tsprog" id="tnp1">0 / 12</div><div class="tspbar"><div class="tspfill" id="tnb1" style="background:#F2C94C;width:0%"></div></div></div></button>
+    <button class="tsnav" onclick="tscroll('tp2')" id="tnav2"><div class="tsdot" style="color:#60A5FA"></div><div class="tstext"><div class="tsname">2 · Conditional Access</div><div class="tsprog" id="tnp2">0 / 10</div><div class="tspbar"><div class="tspfill" id="tnb2" style="background:#60A5FA;width:0%"></div></div></div></button>
+    <button class="tsnav" onclick="tscroll('tp3')" id="tnav3"><div class="tsdot" style="color:#A78BFA"></div><div class="tstext"><div class="tsname">3 · Intune & Devices</div><div class="tsprog" id="tnp3">0 / 16</div><div class="tspbar"><div class="tspfill" id="tnb3" style="background:#A78BFA;width:0%"></div></div></div></button>
+    <button class="tsnav" onclick="tscroll('tp4')" id="tnav4"><div class="tsdot" style="color:#34D399"></div><div class="tstext"><div class="tsname">4 · Data Protection</div><div class="tsprog" id="tnp4">0 / 12</div><div class="tspbar"><div class="tspfill" id="tnb4" style="background:#34D399;width:0%"></div></div></div></button>
+    <button class="tsnav" onclick="tscroll('tp5')" id="tnav5"><div class="tsdot" style="color:#FB923C"></div><div class="tstext"><div class="tsname">5 · Monitoring</div><div class="tsprog" id="tnp5">0 / 10</div><div class="tspbar"><div class="tspfill" id="tnb5" style="background:#FB923C;width:0%"></div></div></div></button>
+  </div>
+  <div class="tsdiv"></div>
+  <div class="ts-overall">
+    <div class="ts-ot">Overall progress</div>
+    <div class="ts-on" id="tOverallPct">0%</div>
+    <div class="ts-os" id="tOverallSub">0 of 60 tasks</div>
+    <div class="ts-ob"><div class="ts-of" id="tOverallBar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- main -->
+<div class="tmain" id="tmain">
+<div class="tmain-inner">
+
+  <!-- score ladder -->
+  <div class="sladder">
+    <div class="sladder-title"><span>Projected Secure Score</span><span style="font-family:'DM Mono',monospace;font-size:10px">Baseline: 34.56%</span></div>
+    <div class="ltrack"><div class="lfill" id="lFill" style="width:34.56%"></div></div>
+    <div class="lmiles">
+      <div class="lm hit" id="lm0"><div class="lm-pct" style="color:#F2C94C">34%</div><div class="lm-lbl">Baseline<br>Today</div></div>
+      <div class="lm" id="lm1"><div class="lm-pct" style="color:#60A5FA">~52%</div><div class="lm-lbl">After<br>Phase 2</div></div>
+      <div class="lm" id="lm2"><div class="lm-pct" style="color:#A78BFA">~63%</div><div class="lm-lbl">After<br>Phase 3</div></div>
+      <div class="lm" id="lm3"><div class="lm-pct" style="color:#34D399">~73%</div><div class="lm-lbl">After<br>Phase 4</div></div>
+      <div class="lm" id="lm4"><div class="lm-pct" style="color:#FB923C">75%+</div><div class="lm-lbl">After<br>Phase 5</div></div>
+    </div>
+  </div>
+
+  <!-- tasks injected by JS -->
+  <div id="taskArea"></div>
+
+</div>
+</div>
+</div>
+</div><!-- /panel-tracker -->
+
+</div><!-- /panels -->
+</div><!-- /app -->
+
+<!-- DETAIL OVERLAY -->
+<div class="detail-overlay" id="dOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="dPanel">
+  <div class="dp-header">
+    <div style="flex:1">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:5px" id="dp-phase-tag">Phase 1</div>
+      <div class="dp-title" id="dp-title">Task title</div>
+    </div>
+    <button class="dp-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="dp-body" id="dp-body"></div>
+  <div class="dp-footer">
+    <button class="dp-done-btn" id="dp-done-btn" onclick="toggleFromPanel()">Mark as complete</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// TASK DATA
+// ══════════════════════════════════════════
+const PHASES = [
+  {
+    id:'tp1', num:1, cls:'p1c',
+    tag:'Weeks 1–2 · Do this first',
+    title:'Foundation',
+    meta:'Licences · Security groups · Admin structure',
+    color:'#F2C94C',
+    groups:[
+      {
+        title:'Licences — confirm with ARC before ordering',
+        tasks:[
+          {
+            name:'Order M365 Business Premium — 26 seats',
+            preview:'Directors ×3, Senior Management ×3, Management ×3, Admin ×4, Team Leaders ×3, CareCoaches ×8, Dilwyn ×1, Michelle ×1',
+            tags:['arc','score'],
+            score:2,
+            why:'Premium is the foundation that every other phase builds on. Without it you cannot create Conditional Access policies, use Intune for device management, or access Purview for data protection. All 26 of the higher-risk roles need this licence.',
+            steps:[
+              'Contact ARC (UK) Systems Ltd and request a formal quote for M365 Business Premium NCE for 26 users',
+              'Confirm the monthly per-seat price — estimated £19.80/user but verify with ARC as your contract rate may differ',
+              'Confirm whether the order cancels existing Standard/Basic seats or whether ARC will handle the transition',
+              'Request the order be placed for the 1st of the following billing month to align with the ARC invoice cycle',
+              'Once confirmed, ARC will provision the licences in the tenant — they will appear in M365 Admin Centre → Billing → Licences'
+            ],
+            path:'M365 Admin Centre → Billing → Purchase services',
+            time:'30 mins (mostly waiting for ARC response)',
+            dep:'None — do this first'
+          },
+          {
+            name:'Order M365 Business Basic — 2 seats',
+            preview:'Neil Roberts (Book Keeper) and Mandy Jones (OOH). Email and Teams only — no desktop Office apps needed.',
+            tags:['arc'],
+            score:1,
+            why:'Neil and Mandy only need email and Teams access. Basic at £4.83/user gives them exactly that at less than a quarter of the Premium cost. No point upgrading them — they don\'t handle sensitive admin data or work on company documents.',
+            steps:[
+              'Include the 2 Basic seats in the same order request to ARC',
+              'Confirm Neil Roberts (Book Keeper) and Mandy Jones (OOH) are the only two on Basic',
+              'Once provisioned, assign Basic licences to these two accounts in M365 Admin Centre → Users → Active users'
+            ],
+            path:'M365 Admin Centre → Users → Active users → select user → Licences',
+            time:'10 mins',
+            dep:'ARC order placed'
+          },
+          {
+            name:'Remove Exchange Online Plan 2 add-on from Helen Darling',
+            preview:'Premium includes Purview unlimited archiving which replaces EXO P2. Saves £6.54/month.',
+            tags:['exchange'],
+            score:1,
+            why:'Exchange Online Plan 2 was added to give Helen legal hold and unlimited archive. M365 Business Premium includes Microsoft Purview which provides exactly the same capability — unlimited auto-expanding archive, litigation hold, and in-place eDiscovery. The EXO P2 add-on becomes redundant and costs £6.54/month unnecessarily.',
+            steps:[
+              'Wait until Helen\'s Premium licence is active and her archive has been enabled via Purview',
+              'Verify her archive is working: Exchange Admin Centre → Recipients → Mailboxes → Helen Darling → Mailbox features → Archive',
+              'Once confirmed active, go to M365 Admin → Users → Active users → Helen Darling → Licences',
+              'Uncheck Exchange Online Plan 2 and save',
+              'Verify her existing archived emails are still accessible after removal'
+            ],
+            path:'M365 Admin Centre → Users → Helen Darling → Licences and apps',
+            time:'15 mins',
+            dep:'Premium licence active first, Purview archive enabled'
+          },
+          {
+            name:'Assign Premium licence to Michelle Durber',
+            preview:'Team Leader — exists in Entra but was unlicensed. Add title, department and office before licensing.',
+            tags:['entra'],
+            score:1,
+            why:'Michelle is a Team Leader and has been signing into M365 services without a licence assigned — her activity was not captured in standard user reports. As a Team Leader she is in the Premium tier and needs the full set of controls applied to her account.',
+            steps:[
+              'Go to Entra ID → Users → search Michelle Durber',
+              'Click Edit properties and fill in: Title = Team Leader, Department = Care Worker, Office = Anson House',
+              'Save the profile changes',
+              'Go to M365 Admin Centre → Users → Active users → Michelle Durber → Licences',
+              'Assign M365 Business Premium licence',
+              'Confirm her email address is Michelle.Durber@tenderlovingcare.org.uk and she can sign in with MFA'
+            ],
+            path:'Entra ID → Users → Michelle Durber → Edit properties',
+            time:'10 mins',
+            dep:'Premium licences provisioned by ARC'
+          },
+          {
+            name:'Remove TLC Admin account licence entirely',
+            preview:'Admin portal access is granted via Entra directory roles — no M365 licence required. Saves £4.83/month.',
+            tags:['entra'],
+            score:1,
+            why:'Admin roles in Entra ID (Global Admin, SharePoint Admin, Exchange Admin etc.) are directory roles entirely separate from M365 licences. The licence gives end-user access to apps like Outlook and Teams. The admin account doesn\'t need email or Office apps — it only needs to sign into admin portals, which works with zero licences attached.',
+            steps:[
+              'Before removing the licence, confirm no mail is being delivered to TLC.Admin@tenderlovingcare.org.uk that would be lost',
+              'Redirect any system notifications currently going to TLC Admin to your main Cameron.Darling account',
+              'Go to M365 Admin Centre → Users → Active users → TLC Admin',
+              'Click Licences and apps → uncheck all licences → Save',
+              'Verify you can still access all admin portals from the TLC Admin account (no licence needed for portal access)',
+              'Verify the admin roles are still showing under Entra ID → Roles and Administrators'
+            ],
+            path:'M365 Admin Centre → Users → TLC Admin → Licences and apps',
+            time:'20 mins',
+            dep:'Confirm no mail being lost first'
+          }
+        ]
+      },
+      {
+        title:'Security Groups — build before anything else',
+        tasks:[
+          {
+            name:'Create role-based security groups in Entra ID',
+            preview:'TLC-Directors · TLC-SeniorManagement · TLC-Management · TLC-Administration · TLC-TeamLeaders · TLC-CareCoaches · TLC-Basic · TLC-AllLicensed',
+            tags:['entra'],
+            score:1,
+            why:'Security groups are the targeting mechanism for every policy you build in Phases 2–4. Conditional Access policies target groups. Intune compliance policies target groups. DLP policies target groups. Getting these right before building any policies means you never have to manually manage individual users — you manage group membership instead.',
+            steps:[
+              'Go to Entra ID → Groups → New group',
+              'Group type: Security, Membership type: Assigned',
+              'Create each group: TLC-Directors, TLC-SeniorManagement, TLC-Management, TLC-Administration, TLC-TeamLeaders, TLC-CareCoaches, TLC-Basic',
+              'Create TLC-AllLicensed as a group that will contain nested groups (all of the above)',
+              'Description field: add a brief description for each so future IT staff understand the purpose',
+              'Do not use Microsoft 365 group type — use Security type only'
+            ],
+            path:'Entra ID → Groups → New group',
+            time:'30 mins',
+            dep:'None',
+            warn:'Use Security group type, not Microsoft 365 group type. Security groups work in Conditional Access, Intune, and SharePoint. Microsoft 365 groups create mailboxes and Teams which you don\'t want here.'
+          },
+          {
+            name:'Create device groups in Entra ID',
+            preview:'TLC-Devices-Corporate for Intune enrolled company devices · TLC-Devices-BYOD for personal devices on MAM policies',
+            tags:['entra','intune'],
+            score:1,
+            why:'Device groups let you target Intune policies at company-owned devices vs personal devices separately. Corporate devices get full MDM management. Personal phones get MAM (app protection only) without wiping personal content. You need these groups built before Phase 3 device policies can be assigned.',
+            steps:[
+              'Create group: TLC-Devices-Corporate (for company-owned enrolled devices)',
+              'Create group: TLC-Devices-BYOD (for personal devices using app protection only)',
+              'Leave both empty for now — devices will be added automatically via Intune enrolment in Phase 3',
+              'In Intune → Devices → Enrolment → Device categories, you can set up auto-assignment rules later'
+            ],
+            path:'Entra ID → Groups → New group',
+            time:'10 mins',
+            dep:'None'
+          },
+          {
+            name:'Populate all groups with correct members',
+            preview:'Add all 28 licensed users to correct role groups. Add all to TLC-AllLicensed.',
+            tags:['entra'],
+            score:1,
+            why:'Group membership drives every security policy going forward. An incorrect group membership means a policy either fails to apply to someone who needs it, or gets applied to someone who shouldn\'t have it. Getting this right now avoids headaches in Phases 2–5.',
+            steps:[
+              'TLC-Directors: Cathy Williams, Helen Darling, Olwen Dean',
+              'TLC-SeniorManagement: Andrea Perkins, Sarah Roberts, Cameron Darling',
+              'TLC-Management: Emma Williams, Kerry Brown, Sophie Lowe',
+              'TLC-Administration: Alice James, Kelsey John, Lauren Gardner, Sinead Chapman',
+              'TLC-TeamLeaders: Amanda Jones, Cai Williams, Michelle Durber',
+              'TLC-CareCoaches: Janith, Lahiru, Shantha, Roshan, Ryan, Natalie, Yash, Marvin',
+              'TLC-Basic: Neil Roberts, Mandy Jones',
+              'TLC-AllLicensed: add all of the above groups as nested members',
+              'Update Olwen Dean\'s department from "Responsible Individual at Chaseley House" to "Director" once sale completes'
+            ],
+            path:'Entra ID → Groups → select group → Members → Add members',
+            time:'45 mins',
+            dep:'All groups created first'
+          }
+        ]
+      },
+      {
+        title:'Admin structure & housekeeping',
+        tasks:[
+          {
+            name:'Assign SharePoint Administrator role to Cameron.Darling',
+            preview:'Manage SharePoint from your main account only — keeps the audit trail clean.',
+            tags:['entra','sp'],
+            score:2,
+            why:'If you manage SharePoint from the TLC Admin account, any change made to sites or permissions is logged against "TLC Admin" rather than you. This makes auditing difficult and handovers messy. Assigning the SharePoint Admin role to your personal account means everything you do is attributed to you by name, and the TLC Admin account stays clean for emergency use only.',
+            steps:[
+              'Go to Entra ID → Roles and Administrators',
+              'Search for and click SharePoint Administrator',
+              'Click Add assignments → search Cameron.Darling@tenderlovingcare.org.uk → Select',
+              'Set assignment type to Active (not Eligible unless you have PIM enabled)',
+              'Save',
+              'From now on, manage SharePoint Admin Centre from your Cameron.Darling account only'
+            ],
+            path:'Entra ID → Roles and Administrators → SharePoint Administrator → Add assignments',
+            time:'5 mins',
+            dep:'None'
+          },
+          {
+            name:'Enable archive mailbox on TLC Office shared mailbox',
+            preview:'Gives an additional 50GB archive at no cost. Fixes the email storage issue immediately.',
+            tags:['exchange'],
+            score:1,
+            why:'Shared mailboxes under 50GB are free in M365 — no licence needed. Enabling the archive gives TLC Office an additional 50GB archive folder which auto-archives old emails based on retention policies. This is a free fix to the storage problem — no licence, no cost.',
+            steps:[
+              'Go to Exchange Admin Centre → Recipients → Mailboxes',
+              'Click on TLC Office shared mailbox',
+              'Click on Mailbox features tab (or Others depending on EAC version)',
+              'Under Mailbox archive, click Enable',
+              'Confirm the action',
+              'Archive will appear in Outlook for anyone with access to the shared mailbox within 24 hours'
+            ],
+            path:'Exchange Admin Centre → Recipients → Mailboxes → TLC Office → Mailbox features → Archive',
+            time:'5 mins',
+            dep:'None — can be done today'
+          },
+          {
+            name:'Reassign dpo@tenderlovingcare.org.uk to named DPO',
+            preview:'Currently pointing at a blocked account. GDPR requires a functioning DPO contact.',
+            tags:['exchange'],
+            score:1,
+            why:'The dpo@ alias is TLC\'s public-facing data protection contact point. It was previously set up on Natalya\'s account which is now blocked — meaning any Subject Access Request, ICO correspondence, or data protection query sent to that address goes nowhere. This is a live GDPR compliance gap, not just a technical issue.',
+            steps:[
+              'First: confirm with Cathy or Olwen who will be the named DPO going forward',
+              'Once a name is confirmed, go to Exchange Admin Centre → Recipients → Mailboxes → select that person\'s mailbox',
+              'Click Manage email address types → Add email address',
+              'Add: dpo@tenderlovingcare.org.uk as a secondary SMTP address',
+              'Save',
+              'Then remove the alias from Natalya\'s account: Exchange Admin Centre → Mailboxes → Natalya → Email addresses → remove dpo@',
+              'Send a test email to dpo@tenderlovingcare.org.uk and confirm it arrives in the correct inbox'
+            ],
+            path:'Exchange Admin Centre → Recipients → Mailboxes → [DPO person] → Email address types',
+            time:'15 mins (plus director conversation)',
+            dep:'Board must nominate a named DPO first',
+            warn:'Do not remove the alias from Natalya\'s account until it is confirmed active on the new person\'s mailbox. There is a brief window otherwise where the address is dead.'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id:'tp2', num:2, cls:'p2c',
+    tag:'Weeks 2–3 · Biggest Secure Score jump',
+    title:'Conditional Access',
+    meta:'6 CA policies · Report-only first · Then enforce',
+    color:'#60A5FA',
+    groups:[
+      {
+        title:'Setup — do before building any policies',
+        tasks:[
+          {
+            name:'Disable Security Defaults before enabling CA policies',
+            preview:'Security Defaults and Conditional Access cannot run simultaneously.',
+            tags:['entra'],
+            score:2,
+            why:'Microsoft does not allow Security Defaults and custom Conditional Access policies to run at the same time. Before you can build and enable CA policies, Security Defaults must be turned off. Since you have already enforced per-user MFA, users won\'t lose MFA protection during the transition — but you should move quickly to get CA001 (MFA via CA) live.',
+            steps:[
+              'Go to Entra ID → Properties (bottom of left nav)',
+              'Click Manage Security Defaults at the bottom of the Properties panel',
+              'Toggle Security defaults to Disabled',
+              'Select reason: My organization is using Conditional Access',
+              'Save',
+              'Immediately proceed to create CA001 (MFA for all users) in report-only mode'
+            ],
+            path:'Entra ID → Properties → Manage Security Defaults',
+            time:'5 mins',
+            dep:'All CA policies should be ready in report-only before disabling Security Defaults',
+            warn:'If you disable Security Defaults before CA001 is at least in report-only mode, there will be a brief window with no tenant-wide MFA enforcement. Build all 6 CA policies in report-only first, then disable Security Defaults, then switch policies to Enabled.'
+          },
+          {
+            name:'Set all new CA policies to Report-only mode for 2 weeks',
+            preview:'See what would have been blocked without actually blocking anyone. Review logs before enforcing.',
+            tags:['entra'],
+            score:1,
+            why:'Report-only mode runs the CA policy and logs what would have happened — who would have been blocked, who would have been prompted for MFA — without actually enforcing anything. Two weeks of report-only gives you a clear picture of any legitimate sign-ins that might be incorrectly caught before you enforce and risk locking someone out.',
+            steps:[
+              'When creating each CA policy, in the final step under Enable policy, select Report-only',
+              'After 2 weeks, review results: Entra ID → Sign-in logs → filter Conditional Access = Report-only',
+              'Look for any sign-ins marked "Would have failed" that appear to be legitimate',
+              'If all looks correct, switch policies to Enabled one at a time starting with CA001 and CA002'
+            ],
+            path:'Entra ID → Security → Conditional Access → [policy] → Enable policy → Report-only',
+            time:'Ongoing over 2 weeks',
+            dep:'All policies created first'
+          }
+        ]
+      },
+      {
+        title:'CA Policies — build in this order',
+        tasks:[
+          {
+            name:'CA001 — Require MFA for all users',
+            preview:'Users: TLC-AllLicensed · Apps: All · Action: Require MFA',
+            tags:['entra','score'],
+            score:3,
+            why:'This formalises MFA through Conditional Access rather than per-user enforcement. CA-based MFA is more flexible — you can create exceptions (e.g. a named location that doesn\'t need MFA), track compliance properly in reports, and it works consistently across all sign-in scenarios including apps that bypass per-user MFA settings.',
+            steps:[
+              'Entra ID → Security → Conditional Access → New policy',
+              'Name: CA001 - Require MFA All Users',
+              'Users: Include → Select users and groups → TLC-AllLicensed',
+              'Cloud apps: All cloud apps',
+              'Conditions: none needed for this policy',
+              'Grant: Grant access → Require multi-factor authentication → Select',
+              'Session: leave default',
+              'Enable policy: Report-only (switch to Enabled after 2 weeks review)',
+              'Save'
+            ],
+            path:'Entra ID → Security → Conditional Access → New policy',
+            time:'15 mins',
+            dep:'Security Defaults disabled'
+          },
+          {
+            name:'CA002 — Block legacy authentication',
+            preview:'Conditions: Legacy auth client apps · Action: Block. Closes MFA bypass permanently.',
+            tags:['entra','score'],
+            score:3,
+            why:'Legacy authentication protocols — IMAP, POP3, SMTP AUTH, ActiveSync on older clients — bypass MFA entirely. An attacker who obtains a password can use these protocols to sign in without ever hitting an MFA prompt. Blocking legacy auth is one of the highest-value single actions you can take. Microsoft itself states over 99% of password spray attacks use legacy auth.',
+            steps:[
+              'New policy: CA002 - Block Legacy Authentication',
+              'Users: All users (include all, no exclusions)',
+              'Cloud apps: All cloud apps',
+              'Conditions: Client apps → tick Exchange ActiveSync clients AND Other clients → Done',
+              'Grant: Block access → Select',
+              'Enable: Report-only first, then Enabled after verifying no legitimate legacy auth in logs',
+              'Save'
+            ],
+            path:'Entra ID → Security → Conditional Access → New policy → Conditions → Client apps',
+            time:'15 mins',
+            dep:'CA001 created first',
+            warn:'Check sign-in logs under report-only for any legitimate legacy auth before enabling. Older email clients (Outlook 2013, Apple Mail with basic auth) will break when this is enforced. Users on these clients will need to upgrade or use app passwords.'
+          },
+          {
+            name:'CA003 — Require compliant device for Directors & Senior Management',
+            preview:'Users: TLC-Directors + TLC-SeniorManagement · Grant: Require compliant device',
+            tags:['entra','intune','score'],
+            score:3,
+            why:'Directors and Senior Management have the broadest access to TLC data — care records, finance, HR, strategic documents. Requiring a compliant (Intune-enrolled) device means they can only access company data from a device TLC controls, has encrypted, and has confirmed meets the security baseline. This directly closes the unmanaged device risk.',
+            steps:[
+              'New policy: CA003 - Require Compliant Device Directors and Senior Management',
+              'Users: TLC-Directors AND TLC-SeniorManagement',
+              'Cloud apps: All cloud apps',
+              'Grant: Require device to be marked as compliant → Select',
+              'Enable: Report-only — DO NOT enable until Phase 3 Intune compliance policies are live and devices enrolled',
+              'Save in report-only and leave until Phase 3 is complete'
+            ],
+            path:'Entra ID → Security → Conditional Access → New policy',
+            time:'15 mins',
+            dep:'MUST wait for Phase 3 Intune compliance policies before enabling. If you enable this before devices are enrolled in Intune, everyone in these groups will be locked out.'
+          },
+          {
+            name:'CA004 — App protection required for CareCoaches (BYOD)',
+            preview:'Users: TLC-CareCoaches · Grant: Require approved app AND app protection policy',
+            tags:['entra','intune','score'],
+            score:2,
+            why:'CareCoaches use personal phones and tablets. You cannot force them onto managed devices without replacing their personal hardware. Instead, this policy forces them to use approved apps (Outlook, Teams) rather than a browser, and requires an Intune app protection policy to be applied to those apps. This gives you control over the work data on their personal device without touching their personal content.',
+            steps:[
+              'New policy: CA004 - Require App Protection CareCoaches',
+              'Users: TLC-CareCoaches',
+              'Cloud apps: Office 365 (select this, not All cloud apps)',
+              'Conditions: Device platforms → iOS and Android',
+              'Grant: Require approved client app AND Require app protection policy → select both → For multiple controls: Require all the selected controls',
+              'Enable: Report-only first, then Enabled after Phase 3 MAM policies are created',
+              'Save'
+            ],
+            path:'Entra ID → Security → Conditional Access → New policy',
+            time:'15 mins',
+            dep:'Phase 3 MAM (App Protection) policies must be created before enabling this'
+          },
+          {
+            name:'CA005 — Block sign-ins outside UK for admin account',
+            preview:'Users: TLC Admin · Condition: Location outside GB · Action: Block',
+            tags:['entra','score'],
+            score:2,
+            why:'Your admin account should never be authenticating from outside the United Kingdom. If a sign-in from another country appears, it is either a VPN (which you control and could whitelist), a travelling legitimate user (admin work shouldn\'t happen while abroad anyway), or an attacker. Blocking non-UK sign-ins for the admin account is a simple, zero-disruption policy that closes a real attack vector.',
+            steps:[
+              'First create a Named Location for United Kingdom: Entra ID → Security → Conditional Access → Named locations → New location → Countries → United Kingdom → Save as "United Kingdom"',
+              'New policy: CA005 - Block Admin Account Non-UK Sign-ins',
+              'Users: select TLC.Admin@tenderlovingcare.org.uk directly',
+              'Cloud apps: All cloud apps',
+              'Conditions: Locations → Include: Any location → Exclude: United Kingdom (named location)',
+              'Grant: Block access',
+              'Enable: Can go directly to Enabled — low risk as only affects the admin account',
+              'Save'
+            ],
+            path:'Entra ID → Security → Conditional Access → Named locations → then New policy',
+            time:'20 mins',
+            dep:'None — this can be enabled immediately, no report-only needed'
+          },
+          {
+            name:'CA006 — Sign-in risk policy (Identity Protection)',
+            preview:'Condition: Sign-in risk Medium or above · Action: Require MFA + password change',
+            tags:['entra','score'],
+            score:2,
+            why:'Entra ID Identity Protection analyses every sign-in against Microsoft\'s global threat intelligence — billions of sign-ins per day. When it detects something suspicious (impossible travel, leaked credentials, unfamiliar location pattern) it assigns a risk level. This policy automatically challenges medium or high-risk sign-ins with an MFA step-up and password change, without you having to manually review every alert.',
+            steps:[
+              'New policy: CA006 - Sign-in Risk Policy',
+              'Users: TLC-AllLicensed',
+              'Cloud apps: All cloud apps',
+              'Conditions: Sign-in risk → Medium and above',
+              'Grant: Grant access → Require multi-factor authentication → Select',
+              'Enable: Report-only for 2 weeks, then Enabled',
+              'Save',
+              'Also review: Entra ID → Security → Identity Protection → Risk detections to understand what has been flagged'
+            ],
+            path:'Entra ID → Security → Conditional Access → New policy → Conditions → Sign-in risk',
+            time:'15 mins',
+            dep:'CA001 active first'
+          }
+        ]
+      },
+      {
+        title:'After 2 weeks report-only',
+        tasks:[
+          {
+            name:'Review report-only results and check for false positives',
+            preview:'Entra ID → Sign-in logs → filter CA = Report-only → look for "Would have failed"',
+            tags:['entra'],
+            score:1,
+            why:'Two weeks of report-only data gives you a real picture of your tenant\'s sign-in behaviour. You need to check that no legitimate sign-ins are being incorrectly caught before you enable policies and start actually blocking people.',
+            steps:[
+              'Go to Entra ID → Sign-in logs',
+              'Filter: Conditional Access = Report-only',
+              'Look at the Conditional Access tab on any sign-in entry to see the result',
+              'Filter for results showing "Would have failed" — these are the sign-ins that would have been blocked',
+              'For each "Would have failed": is this a legitimate sign-in? If yes, investigate why it would fail and add an exception',
+              'Common issue: a service account or automated process using legacy auth that CA002 would block — add it to an exclusion group',
+              'Once satisfied all "Would have failed" are either acceptable blocks or have been resolved, proceed to enable policies'
+            ],
+            path:'Entra ID → Sign-in logs → Conditional Access column',
+            time:'1-2 hours',
+            dep:'2 weeks of report-only data'
+          },
+          {
+            name:'Enable CA001 and CA002 (MFA and legacy auth block)',
+            preview:'Lowest disruption risk. Communicate to staff beforehand.',
+            tags:['entra'],
+            score:1,
+            why:'CA001 and CA002 have the least disruption risk of all the policies — MFA is already enforced per-user so CA001 changes the mechanism not the experience. CA002 blocks legacy auth which should not be in use if everyone has modern auth clients.',
+            steps:[
+              'Send a brief communication to all staff that MFA may feel slightly different from today',
+              'Entra ID → Security → Conditional Access → CA001 - Require MFA All Users → Enable policy → Enabled → Save',
+              'Entra ID → Security → Conditional Access → CA002 - Block Legacy Authentication → Enable policy → Enabled → Save',
+              'Monitor sign-in logs for the next 24 hours for any unexpected failures',
+              'Disable per-user MFA enforcement once CA001 is confirmed working (M365 Admin → Users → Multi-factor authentication → select all → Disable — the CA policy takes over)'
+            ],
+            path:'Entra ID → Security → Conditional Access → [policy] → Enable policy → Enabled',
+            time:'30 mins + monitoring',
+            dep:'Report-only review complete'
+          },
+          {
+            name:'Enable CA004, CA005, CA006 — enable CA003 after Phase 3',
+            preview:'CA003 (compliant device) must wait until Intune is live. CA005 can go live immediately.',
+            tags:['entra'],
+            score:1,
+            why:'CA003 requires devices to be enrolled in Intune and marked as compliant. If you enable it before devices are enrolled, the Directors and Senior Management will be locked out immediately. CA005 (admin account UK only) can go live at any time. CA004 and CA006 can go live once the Phase 3 MAM policies exist.',
+            steps:[
+              'Enable CA005 (admin account non-UK block) immediately — no dependency',
+              'Enable CA006 (sign-in risk) once report-only review is done',
+              'Enable CA004 (CareCoach app protection) after Phase 3 MAM policies are created',
+              'Enable CA003 (compliant device for Directors/Senior Management) ONLY after Phase 3 device enrolment is complete and all affected users have enrolled devices showing compliant in Intune',
+              'Before enabling CA003: check Intune → Devices → Monitor → Device compliance for all Directors and Senior Management and confirm they are all Compliant'
+            ],
+            path:'Entra ID → Security → Conditional Access',
+            time:'30 mins',
+            dep:'Phase 3 complete before CA003 can be enabled'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id:'tp3', num:3, cls:'p3c',
+    tag:'Weeks 3–5 · Biggest lift, biggest impact',
+    title:'Intune & Device Management',
+    meta:'Compliance policies · Config profiles · App protection · Enrolment',
+    color:'#A78BFA',
+    groups:[
+      {
+        title:'Compliance policies — define what "healthy" looks like',
+        tasks:[
+          {
+            name:'Create Windows compliance policy — TLC-Compliance-Windows',
+            preview:'BitLocker · Secure Boot · Windows 11 22H2+ · Antivirus · Firewall · Password · 10-min lock',
+            tags:['intune','score'],
+            score:3,
+            why:'A compliance policy defines the minimum security standard a device must meet. Once defined, Intune marks devices as Compliant or Non-compliant. CA003 then uses this to gate access — only compliant devices can sign in. Without a compliance policy, CA003 cannot function.',
+            steps:[
+              'Go to Intune → Devices → Compliance → Create policy → Windows 10 and later',
+              'Name: TLC-Compliance-Windows',
+              'Under Device Health: Require BitLocker = Require, Require Secure Boot = Require',
+              'Under Device Properties: Minimum OS version = 10.0.19045 (Windows 11 22H2)',
+              'Under System Security: Require a password = Require, Minimum password length = 8, Password complexity = Require digits letters and symbols',
+              'Firewall = Require, Antivirus = Require, Antispyware = Require',
+              'Under Actions for noncompliance: Mark device noncompliant after 1 day (grace period)',
+              'Assignments → Assign to TLC-Devices-Corporate group',
+              'Save'
+            ],
+            path:'Intune → Devices → Compliance → Create policy → Windows 10 and later',
+            time:'30 mins',
+            dep:'TLC-Devices-Corporate group created in Phase 1'
+          },
+          {
+            name:'Create iOS compliance policy — TLC-Compliance-iOS',
+            preview:'iOS 17+ · 6-digit passcode · Not jailbroken · No personal iCloud backup',
+            tags:['intune','score'],
+            score:2,
+            why:'The company tablets run iOS. This policy ensures they meet a minimum security standard before being granted access to company data. Jailbroken devices bypass iOS security entirely and must be blocked. iCloud backup of work content must be disabled.',
+            steps:[
+              'Intune → Devices → Compliance → Create policy → iOS/iPadOS',
+              'Name: TLC-Compliance-iOS',
+              'Minimum OS version: 17.0',
+              'Jailbroken devices: Block',
+              'Passcode: Require, Minimum length: 6, Require simple passcode: Block',
+              'Maximum minutes of inactivity before passcode is required: 10',
+              'Assignments → TLC-Devices-Corporate',
+              'Save'
+            ],
+            path:'Intune → Devices → Compliance → Create policy → iOS/iPadOS',
+            time:'20 mins',
+            dep:'TLC-Devices-Corporate group created'
+          }
+        ]
+      },
+      {
+        title:'Windows configuration profiles',
+        tasks:[
+          {
+            name:'BitLocker silent enforcement profile',
+            preview:'Silently encrypts all Windows devices without user interaction.',
+            tags:['intune','score'],
+            score:2,
+            why:'BitLocker encrypts the device\'s hard drive. If a laptop is lost or stolen, the data is unreadable without the decryption key. Silent enforcement means it happens automatically without the user needing to do anything. Encryption keys are backed up to Entra ID automatically.',
+            steps:[
+              'Intune → Endpoint security → Disk encryption → Create policy → Windows → BitLocker',
+              'Name: TLC-BitLocker-Silent',
+              'BitLocker base settings: Enable BitLocker = Require',
+              'BitLocker OS drive settings: Additional authentication at startup = Require, Allow BitLocker without compatible TPM = Not configured',
+              'Configure BitLocker OS drive settings: OS drive encryption type = Full encryption',
+              'Silent configuration: Enable BitLocker silently = Enable (requires TPM on device)',
+              'Assignments → TLC-Devices-Corporate',
+              'Save'
+            ],
+            path:'Intune → Endpoint security → Disk encryption → Create policy → Windows → BitLocker',
+            time:'20 mins',
+            dep:'Devices must have TPM 2.0 chip for silent encryption. Most modern laptops do — check device specs if unsure.'
+          },
+          {
+            name:'Disable USB storage on all Windows devices',
+            preview:'Settings catalog → Removable Storage → Deny all access. Prevents data leakage via USB.',
+            tags:['intune'],
+            score:2,
+            why:'A staff member with a USB drive can walk out with hundreds of client records in seconds. In a care environment handling special category health data, this is a significant and entirely preventable risk. Blocking USB storage devices entirely closes this gap with minimal impact on day-to-day work — cloud storage replaces the need for USB transfers.',
+            steps:[
+              'Intune → Devices → Configuration → Create → New policy → Windows 10 and later → Settings catalog',
+              'Name: TLC-USB-Block',
+              'Click Add settings → search "Removable Storage"',
+              'Select: All Removable Storage classes: Deny all access → set to Enabled',
+              'Assignments → TLC-Devices-Corporate',
+              'Save',
+              'Note: This will also block USB mice and keyboards if your settings are too broad — use the specific Removable Storage setting not a blanket USB disable'
+            ],
+            path:'Intune → Devices → Configuration → Create → Settings catalog',
+            time:'20 mins',
+            dep:'None'
+          },
+          {
+            name:'Defender antivirus configuration profile',
+            preview:'Cloud protection · Real-time protection · PUA blocking · Auto sample submission',
+            tags:['intune','defender','score'],
+            score:2,
+            why:'Defender for Business is included in Premium and provides enterprise-grade endpoint protection. This profile ensures it is configured correctly — cloud-delivered protection uses Microsoft\'s global threat intelligence, PUA (Potentially Unwanted Application) blocking stops adware and bundled junk, and auto sample submission helps Microsoft identify new threats.',
+            steps:[
+              'Intune → Endpoint security → Antivirus → Create policy → Windows → Microsoft Defender Antivirus',
+              'Name: TLC-Defender-Antivirus',
+              'Cloud-delivered protection level: High',
+              'Turn on real-time protection: Yes',
+              'Turn on potentially unwanted app blocking: Enable',
+              'Turn on cloud-delivered protection: Yes',
+              'Allow users to access the Windows Security app: Yes',
+              'Assignments → TLC-Devices-Corporate',
+              'Save'
+            ],
+            path:'Intune → Endpoint security → Antivirus → Create policy → Windows → Microsoft Defender Antivirus',
+            time:'20 mins',
+            dep:'Devices enrolled in Intune'
+          },
+          {
+            name:'Web content filtering policy in Defender',
+            preview:'Block Adult content · Gambling · High bandwidth · Legal liability categories across all devices.',
+            tags:['defender','score'],
+            score:2,
+            why:'Web content filtering prevents staff from accessing inappropriate or harmful websites from company devices. For a care provider this addresses both the compliance gap (visiting gambling or adult sites on company hardware) and the security risk (malicious sites that install malware). Categories can be customised — discuss Social Media with directors as some care coordination uses it.',
+            steps:[
+              'Go to security.microsoft.com (Microsoft Defender portal)',
+              'Settings → Endpoints → Web content filtering → Add item',
+              'Name: TLC-Web-Filter',
+              'Blocked categories: Adult content, Gambling, High bandwidth (streaming), Legal liability',
+              'Action: Block (shows a block page with your organisation\'s name)',
+              'Policy scope: All devices (or assign to specific device groups)',
+              'Save and apply',
+              'You can also add custom blocked URLs: Settings → Endpoints → Indicators → URLs/Domains'
+            ],
+            path:'security.microsoft.com → Settings → Endpoints → Web content filtering',
+            time:'20 mins',
+            dep:'Devices enrolled and Defender running',
+            warn:'Discuss the Social Media category with directors before blocking — some staff may need access to TLC social media accounts for recruitment or communications. You can allow specific domains within a blocked category.'
+          },
+          {
+            name:'Windows Update rings — staggered deployment',
+            preview:'Pilot ring (0-day deferral) and Broad ring (7-day quality / 14-day feature update deferral)',
+            tags:['intune'],
+            score:1,
+            why:'Windows Update rings prevent a bad update taking down all devices simultaneously. The pilot ring (including your device) gets updates first. If nothing breaks after a few days, the broad ring automatically updates. This is standard practice for any managed device environment.',
+            steps:[
+              'Intune → Devices → Windows → Update rings → Create Windows 10 and later update ring',
+              'Create "TLC-Updates-Pilot": Quality update deferral = 0 days, Feature update deferral = 0 days. Assign to a group containing your account + 1-2 willing testers',
+              'Create "TLC-Updates-Broad": Quality update deferral = 7 days, Feature update deferral = 14 days. Assign to TLC-Devices-Corporate excluding pilot members',
+              'Active hours: set to 08:00-18:00 to prevent updates disrupting work',
+              'Save both'
+            ],
+            path:'Intune → Devices → Windows → Update rings',
+            time:'25 mins',
+            dep:'Devices enrolled'
+          },
+          {
+            name:'Disable personal Microsoft account sign-in on company devices',
+            preview:'Settings catalog → Accounts → Prevent personal Microsoft account sign-in.',
+            tags:['intune'],
+            score:1,
+            why:'Without this control, staff can add their personal Microsoft account to a company laptop, which syncs personal OneDrive, connects personal email, and blurs the boundary between company and personal data. Blocking this keeps company devices clean and ensures OneDrive sync only happens with company accounts.',
+            steps:[
+              'Intune → Devices → Configuration → Create → Settings catalog → Windows 10 and later',
+              'Name: TLC-Account-Restrictions',
+              'Search: Accounts → Block Microsoft Accounts = Users can\'t add Microsoft accounts',
+              'Also search: Allow Microsoft Account Connection = Blocked',
+              'Assignments → TLC-Devices-Corporate',
+              'Save'
+            ],
+            path:'Intune → Devices → Configuration → Create → Settings catalog → search "Accounts"',
+            time:'15 mins',
+            dep:'Devices enrolled'
+          }
+        ]
+      },
+      {
+        title:'iOS configuration profiles — tablets',
+        tasks:[
+          {
+            name:'iOS restrictions profile — disable AirDrop and screen capture',
+            preview:'AirDrop disabled · Screen capture blocked · iCloud backup disabled · Managed pasteboard',
+            tags:['intune'],
+            score:1,
+            why:'AirDrop allows any nearby Apple device to receive files from the tablet — including client documents. Screen capture can be used to photograph sensitive content. iCloud backup could store work data in a personal Apple account. These controls keep company data on company devices.',
+            steps:[
+              'Intune → Devices → Configuration → Create → iOS/iPadOS → Device restrictions',
+              'Name: TLC-iOS-Restrictions',
+              'Under iCloud: Block iCloud backup = Yes, Block iCloud document and data sync = Yes',
+              'Under General: Block screen capture = Yes, Block AirDrop = Yes',
+              'Under Apps: Block App Store = Yes (if tablets should only have approved apps)',
+              'Assignments → TLC-Devices-Corporate',
+              'Save'
+            ],
+            path:'Intune → Devices → Configuration → Create → iOS/iPadOS → Device restrictions',
+            time:'20 mins',
+            dep:'Tablets enrolled in Intune'
+          },
+          {
+            name:'Configure managed Exchange email profile for iOS tablets',
+            preview:'Auto-pushes the work email config on enrolment — zero manual setup for users.',
+            tags:['intune','exchange'],
+            score:1,
+            why:'When a tablet enrols in Intune, this profile automatically configures Outlook (or native mail if you prefer) with the correct Exchange settings. Staff do not need to enter server addresses or account details manually — it just works on first sign-in.',
+            steps:[
+              'Intune → Devices → Configuration → Create → iOS/iPadOS → Email',
+              'Name: TLC-iOS-Email',
+              'Email server: outlook.office365.com',
+              'Account name: TLC Email',
+              'Username attribute: User Principal Name',
+              'Email address attribute: Primary SMTP Address',
+              'Authentication method: Username and password',
+              'Assignments → TLC-Devices-Corporate',
+              'Save'
+            ],
+            path:'Intune → Devices → Configuration → Create → iOS/iPadOS → Email',
+            time:'15 mins',
+            dep:'Tablets enrolled'
+          }
+        ]
+      },
+      {
+        title:'App Protection Policies — BYOD personal phones',
+        tasks:[
+          {
+            name:'Create MAM App Protection Policy — iOS (CareCoaches)',
+            preview:'PIN required · Block copy/paste to personal apps · Block save-as to iCloud · Wipe on 5 failed PINs',
+            tags:['intune','score'],
+            score:3,
+            why:'CareCoaches use personal iPhones. You cannot force full device management on a personal device without replacing it. MAM (Mobile Application Management) is the solution — it manages only the work apps (Outlook, Teams) on the device without touching anything personal. If a CareCoach leaves, you wipe the work apps and their data. Their personal photos, messages, and apps are untouched.',
+            steps:[
+              'Intune → Apps → App protection policies → Create policy → iOS/iPadOS',
+              'Name: TLC-MAM-iOS-CareCoaches',
+              'Apps: Add → Outlook, Teams, Edge',
+              'Data protection → Data transfer:',
+              '  - Backup org data to iTunes: Block',
+              '  - Send org data to other apps: Policy managed apps only',
+              '  - Receive data from other apps: Policy managed apps only',
+              '  - Restrict cut, copy, paste: Policy managed apps with paste in',
+              '  - Save copies of org data: Block',
+              'Access requirements:',
+              '  - PIN for access: Require',
+              '  - PIN type: Numeric, min length 6',
+              '  - Max PIN attempts before reset: 5',
+              'Conditional launch: Offline grace period = 720 hours (30 days) then wipe',
+              'Assignments → TLC-CareCoaches user group',
+              'Save'
+            ],
+            path:'Intune → Apps → App protection policies → Create policy → iOS/iPadOS',
+            time:'30 mins',
+            dep:'TLC-CareCoaches group populated'
+          },
+          {
+            name:'Create MAM App Protection Policy — Android (CareCoaches)',
+            preview:'Identical settings to iOS policy but for Android platform.',
+            tags:['intune','score'],
+            score:2,
+            why:'Some CareCoaches may be on Android devices. The same data protection principles apply regardless of platform — work data in Outlook and Teams must be containerised and protected. Create this policy alongside the iOS one so all personal devices are covered.',
+            steps:[
+              'Duplicate the iOS policy: Intune → Apps → App protection policies → TLC-MAM-iOS-CareCoaches → Duplicate',
+              'Rename to: TLC-MAM-Android-CareCoaches',
+              'Change platform to Android',
+              'Review settings — most are identical but some Android-specific options differ slightly',
+              'Under Data protection: Block screen capture and Google Assistant (Android specific) = Yes',
+              'Assignments → TLC-CareCoaches user group',
+              'Save'
+            ],
+            path:'Intune → Apps → App protection policies → Duplicate iOS policy → change platform to Android',
+            time:'20 mins',
+            dep:'iOS MAM policy created first'
+          }
+        ]
+      },
+      {
+        title:'Device enrolment',
+        tasks:[
+          {
+            name:'Set up Windows Autopilot for corporate laptops',
+            preview:'Import device serial numbers · Create deployment profile · Future devices auto-configure on first boot.',
+            tags:['intune'],
+            score:2,
+            why:'Autopilot means a new or rebuilt Windows laptop can be handed to a staff member, they sign in with their TLC account, and within 30-60 minutes it is fully configured — all policies applied, apps installed, BitLocker enabled — without you needing to touch it. It also means you have a hardware inventory of all registered devices in Intune.',
+            steps:[
+              'On each current laptop: run in PowerShell as Admin: Install-Script -Name Get-WindowsAutoPilotInfo -Force then Get-WindowsAutoPilotInfo -OutputFile "C:\\temp\\autopilot.csv"',
+              'Combine all device CSV files into one',
+              'Intune → Devices → Enrolment → Windows → Windows Autopilot → Devices → Import → upload the combined CSV',
+              'Wait 15 mins for sync',
+              'Create deployment profile: Intune → Devices → Enrolment → Windows → Deployment profiles → Create',
+              'Mode: User-driven, Join type: Azure AD joined',
+              'OOBE settings: hide all prompts, skip user licence agreement',
+              'Assign to all Autopilot devices',
+              'Save'
+            ],
+            path:'Intune → Devices → Enrolment → Windows → Windows Autopilot',
+            time:'2-3 hours (collecting serial numbers from all laptops)',
+            dep:'None — but easier to do before deploying compliance policies so devices enrol cleanly'
+          },
+          {
+            name:'Enrol all corporate iOS tablets via Company Portal',
+            preview:'Install Company Portal app from App Store · Users sign in with work account · Compliance policy applies automatically.',
+            tags:['intune'],
+            score:1,
+            why:'Each company tablet needs to be enrolled in Intune for the compliance and configuration policies to apply. Company Portal is the enrolment mechanism — it takes about 5 minutes per device and is straightforward for the user. Once enrolled, all policies apply automatically and the device appears as Compliant or Non-compliant in the Intune dashboard.',
+            steps:[
+              'On each tablet: App Store → search Company Portal → Install (it\'s a Microsoft app)',
+              'Open Company Portal → Sign in with the user\'s TLC work account',
+              'Follow the on-screen enrolment steps (allow management, install profiles when prompted)',
+              'Once complete the device will appear in Intune → Devices → All devices',
+              'Check the compliance status — it should show Compliant if the device meets the iOS compliance policy',
+              'If non-compliant, check which requirement it fails and address it'
+            ],
+            path:'iOS App Store → Company Portal → Sign in with TLC account',
+            time:'5-10 mins per device',
+            dep:'TLC-Compliance-iOS policy and TLC-iOS-Restrictions profile created'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id:'tp4', num:4, cls:'p4c',
+    tag:'Weeks 5–7 · Takes Data score from 0%',
+    title:'Data Protection & Labelling',
+    meta:'Sensitivity labels · DLP policies · Retention',
+    color:'#34D399',
+    groups:[
+      {
+        title:'Sensitivity labels — Microsoft Purview',
+        tasks:[
+          {
+            name:'Create four sensitivity labels in Purview',
+            preview:'Public · Internal · Confidential · Highly Confidential — each with colour, description, and tooltip',
+            tags:['purview','score'],
+            score:3,
+            why:'Sensitivity labels are the foundation of TLC\'s data protection. A label is a tag applied to a document or email that tells M365 what level of protection to apply. Without labels, DLP policies cannot distinguish between a general memo and a client care plan. Labels take the data score from 0% — just creating them is a significant scoring action.',
+            steps:[
+              'Go to compliance.microsoft.com → Information protection → Labels → Create a label',
+              'Label 1: Public. Description: "Information safe for external sharing." Colour: Green. No protection settings.',
+              'Label 2: Internal. Description: "General TLC business information — not for external sharing." Colour: Blue. Apply content marking: header "INTERNAL — TLC".',
+              'Label 3: Confidential. Description: "Staff records, HR, financial information." Colour: Orange. Content marking header: "CONFIDENTIAL — TLC". Restrict who can access: TLC licensed users.',
+              'Label 4: Highly Confidential. Description: "Service user data, care plans, medical information. Highest protection." Colour: Red. Encrypt content. Apply header: "HIGHLY CONFIDENTIAL — TLC SERVICE USER DATA". Only TLC-AllLicensed users can access.',
+              'Publish the labels before they appear in Office apps (next task)'
+            ],
+            path:'compliance.microsoft.com → Information protection → Labels → Create a label',
+            time:'45 mins',
+            dep:'Premium licences active (Purview requires Premium)'
+          },
+          {
+            name:'Configure Highly Confidential label protection settings',
+            preview:'Encrypt content · Block external sharing · Header watermark · No external email forwarding',
+            tags:['purview','score'],
+            score:2,
+            why:'The Highly Confidential label needs to actively protect the content it is applied to — not just flag it. Encryption ensures only TLC staff can open the document even if it is accidentally shared externally. The content marking makes it visually obvious to anyone who opens it that it is protected. Forwarding restrictions prevent it being emailed outside the organisation.',
+            steps:[
+              'Edit the Highly Confidential label in Purview',
+              'Encryption: Assign permissions now → Add users or groups → TLC-AllLicensed → Permissions: Co-Author (can view, edit, print but not change permissions)',
+              'Content marking: Enable, add header text "HIGHLY CONFIDENTIAL — TLC SERVICE USER DATA", font size 10, red, centre aligned',
+              'Also add a watermark if desired',
+              'Save the label settings',
+              'Note: encryption is applied when the label is added by a user — it does not retroactively encrypt existing files'
+            ],
+            path:'compliance.microsoft.com → Information protection → Labels → Highly Confidential → Edit',
+            time:'20 mins',
+            dep:'Label created first'
+          },
+          {
+            name:'Publish label policy to all users',
+            preview:'Information protection → Label policies → Publish labels → Assign to TLC-AllLicensed',
+            tags:['purview'],
+            score:2,
+            why:'Creating labels alone does not make them visible to users. A label policy publishes them to specific users or groups, and defines the rules around labelling — whether it is mandatory, what the default label is, and whether users must justify removing or downgrading a label.',
+            steps:[
+              'compliance.microsoft.com → Information protection → Label policies → Publish labels',
+              'Choose labels to publish: select all 4 labels',
+              'Assign to users and groups: TLC-AllLicensed',
+              'Policy settings:',
+              '  - Users must provide justification to remove or downgrade a label: Yes',
+              '  - Require users to apply a label to their emails: Yes',
+              '  - Default label for documents: Internal',
+              '  - Default label for emails: Internal',
+              'Name the policy: TLC-Sensitivity-Labels-All',
+              'Save and publish',
+              'Labels appear in Office apps within 24 hours of publishing'
+            ],
+            path:'compliance.microsoft.com → Information protection → Label policies → Publish labels',
+            time:'20 mins',
+            dep:'All 4 labels created'
+          },
+          {
+            name:'Enable archive mailboxes for all licensed users via Purview',
+            preview:'Purview → Data lifecycle management → Enable archive for all. Unlimited auto-expanding storage.',
+            tags:['purview','exchange'],
+            score:1,
+            why:'Premium includes auto-expanding archive through Purview — unlimited email storage for all licensed users. Enabling this removes the need for Helen\'s EXO P2 add-on (the archive replaces it) and resolves any email storage issues across the organisation. Archives appear in Outlook as a second mailbox.',
+            steps:[
+              'compliance.microsoft.com → Data lifecycle management → Exchange (legacy) → Archive',
+              'Select all licensed user mailboxes (you can bulk select)',
+              'Click Enable archive',
+              'Confirm the action',
+              'Archives will be active within 24 hours',
+              'Once confirmed active for Helen Darling: remove her Exchange Online Plan 2 add-on licence (see Phase 1 task)'
+            ],
+            path:'compliance.microsoft.com → Data lifecycle management → Exchange (legacy) → Archive',
+            time:'15 mins',
+            dep:'Premium licences active'
+          }
+        ]
+      },
+      {
+        title:'Data Loss Prevention policies',
+        tasks:[
+          {
+            name:'DLP001 — Block external sharing of Highly Confidential content',
+            preview:'Detect: Highly Confidential label OR care keywords · Action: Block external share · Alert IT',
+            tags:['purview','score'],
+            score:3,
+            why:'This is the policy that directly closes the data sharing risk that prompted this entire project. It detects when a file labelled Highly Confidential — or containing care-related keywords — is being shared with someone outside TLC, and blocks it. The user sees a policy tip explaining why it was blocked. You get an alert so you know it happened.',
+            steps:[
+              'compliance.microsoft.com → Data loss prevention → Create policy → Custom → Custom policy',
+              'Name: DLP001 - Block External Sharing Highly Confidential',
+              'Locations: Exchange email, SharePoint, OneDrive, Teams',
+              'Conditions (All of these): Content contains sensitivity label → Highly Confidential',
+              'OR add a second condition: Content contains keywords → care plan, service user, medication, date of birth (add as a keyword list)',
+              'Actions: Restrict access or encrypt content → Block everyone except the content owner',
+              'Also: Send incident report to Cameron.Darling@tenderlovingcare.org.uk',
+              'User notifications: Enable policy tips, notify users when policy is triggered',
+              'Policy mode: Test first with notifications for 1 week, then enforce',
+              'Save'
+            ],
+            path:'compliance.microsoft.com → Data loss prevention → Create policy',
+            time:'30 mins',
+            dep:'Sensitivity labels published'
+          },
+          {
+            name:'DLP002 — Detect NHS numbers and NI numbers in email',
+            preview:'Detect: UK NHS Number or UK National Insurance number · Action: Block external send · Policy tip',
+            tags:['purview','score'],
+            score:2,
+            why:'NHS numbers and National Insurance numbers are personally identifiable information that should never be emailed externally without strong justification. Purview has built-in classifiers for UK NHS numbers and NI numbers — the policy can detect these automatically without needing to define keywords manually.',
+            steps:[
+              'compliance.microsoft.com → Data loss prevention → Create policy → United Kingdom → UK Data Protection Act',
+              'Or create Custom: Add condition → Content contains → Sensitive info types → search "UK" → select UK National Health Service Number AND UK National Insurance Number',
+              'Set instance count minimum: 1',
+              'Actions: Restrict access → Block external recipients',
+              'User notifications: Show policy tip: "This message may contain an NHS or NI number. Sending personal identifiers externally requires justification."',
+              'Allow user override: Yes with justification (so they can override if genuinely needed)',
+              'Policy mode: Test for 2 weeks first',
+              'Save'
+            ],
+            path:'compliance.microsoft.com → Data loss prevention → Create policy',
+            time:'20 mins',
+            dep:'DLP001 tested and working first'
+          },
+          {
+            name:'DLP003 — Block anonymous SharePoint link sharing',
+            preview:'Restrict external sharing at SharePoint admin level to prevent "anyone with the link" access.',
+            tags:['purview','sp','score'],
+            score:2,
+            why:'"Anyone with the link" sharing in SharePoint means a document can be shared with literally anyone in the world — no sign-in required. This is a massive data protection risk for a care provider. Restricting sharing to specific people or existing guests means documents can still be shared when necessary, but not accidentally made public.',
+            steps:[
+              'SharePoint Admin Centre (admin.microsoft.com → SharePoint)',
+              'Policies → Sharing',
+              'External sharing for SharePoint: change to "Existing guests" or "Only people in your organization"',
+              'External sharing for OneDrive: change to "Existing guests" or "Only people in your organization"',
+              'Save',
+              'Additionally in Purview DLP: Create policy → SharePoint → Condition: Sharing with people outside the organisation → Block',
+              'This gives you both a preventative control (SharePoint admin) and a detective control (DLP alert if it somehow happens)'
+            ],
+            path:'SharePoint Admin Centre → Policies → Sharing',
+            time:'15 mins',
+            dep:'None — can be done independently'
+          }
+        ]
+      },
+      {
+        title:'Retention policies',
+        tasks:[
+          {
+            name:'Create tiered email retention policy',
+            preview:'Junk/Deleted: 30 days · All other email: 7 years. Requires director sign-off.',
+            tags:['purview','exchange'],
+            score:1,
+            why:'A retention policy ensures TLC keeps emails for the legally required period but also deletes them when no longer needed — demonstrating proportionate data handling to the ICO. UK care records guidance recommends 8 years for health records; ACAS recommends 6 years for employment records. A 7-year general email retention covers both while being practical.',
+            steps:[
+              'First: present the retention policy scope to directors and get sign-off before configuring — this is a governance decision',
+              'compliance.microsoft.com → Data lifecycle management → Retention policies → New retention policy',
+              'Policy A: TLC-Retain-JunkDeleted. Locations: Exchange email (Deleted Items and Junk Email folders only). Action: Delete after 30 days. Apply to all users.',
+              'Policy B: TLC-Retain-Email-7Years. Locations: Exchange email (all). Action: Retain for 7 years then delete. Apply to all users.',
+              'Policy B takes precedence over Policy A for most items — Deleted Items will still be retained for 7 years unless manually deleted by the user',
+              'Save both policies',
+              'Note: policies can take up to 7 days to fully propagate across mailboxes'
+            ],
+            path:'compliance.microsoft.com → Data lifecycle management → Retention policies → New retention policy',
+            time:'30 mins (plus director conversation)',
+            dep:'Board sign-off required before enabling auto-delete policies',
+            warn:'Auto-deletion is irreversible once the retention period expires. Do NOT enable these policies without explicit director approval. Once a policy is live, emails that reach 7 years old will be permanently deleted.'
+          },
+          {
+            name:'Create SharePoint and OneDrive retention policy',
+            preview:'Retain all SharePoint and OneDrive content for 7 years, then trigger a review (not auto-delete).',
+            tags:['purview','sp'],
+            score:1,
+            why:'Care-related documents in SharePoint — care plans, risk assessments, medication records — may need to be retained for longer than 7 years depending on their content. A retention policy that retains rather than auto-deletes is safer for SharePoint, giving someone a chance to review before permanent deletion.',
+            steps:[
+              'compliance.microsoft.com → Data lifecycle management → Retention policies → New retention policy',
+              'Name: TLC-Retain-SharePoint-7Years',
+              'Locations: SharePoint sites → all sites. OneDrive accounts → all accounts.',
+              'Retention settings: Retain items for 7 years → At end of retention period: Start a disposition review',
+              'Add disposition reviewers: Cameron.Darling@tenderlovingcare.org.uk',
+              'Save',
+              'Disposition reviews will appear in Purview → Records management → Dispositions when items reach 7 years'
+            ],
+            path:'compliance.microsoft.com → Data lifecycle management → Retention policies → New retention policy',
+            time:'20 mins',
+            dep:'Director sign-off on retention scope'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id:'tp5', num:5, cls:'p5c',
+    tag:'Week 7+ · Ongoing · Keeps you above 70%',
+    title:'Monitoring & Hygiene',
+    meta:'Alerts · Monthly tasks · Quarterly reviews',
+    color:'#FB923C',
+    groups:[
+      {
+        title:'Alert configuration — set up once',
+        tasks:[
+          {
+            name:'Configure Defender for Business alert notifications',
+            preview:'Email alerts for: Malware detected · High severity incidents · Unusual device activity',
+            tags:['defender','score'],
+            score:2,
+            why:'Defender for Business detects threats but won\'t do anything useful if you don\'t know about them. Email notifications mean you are alerted immediately when something concerning happens — a device detects malware, an incident is raised, a suspicious process is blocked. Without notifications you would need to actively check the portal daily.',
+            steps:[
+              'Go to security.microsoft.com',
+              'Settings → Email notifications → Add notification rule',
+              'Name: TLC-Security-Alerts',
+              'Alert severity: High and Medium',
+              'Device groups: All devices',
+              'Notification email: Cameron.Darling@tenderlovingcare.org.uk',
+              'Also add: Cathy Williams or another director for High severity alerts only',
+              'Save',
+              'Test by reviewing the Incidents queue in Defender to see what kinds of alerts exist'
+            ],
+            path:'security.microsoft.com → Settings → Email notifications',
+            time:'15 mins',
+            dep:'Devices enrolled in Defender'
+          },
+          {
+            name:'Enable M365 unusual activity alert policies',
+            preview:'Alert on: Mass file download · Unusual file deletion · Sign-in from unfamiliar location · Multiple MFA failures',
+            tags:['entra','score'],
+            score:2,
+            why:'M365 has built-in alert policies that detect potentially suspicious user activity across the tenant. These are separate from Defender and focus on user behaviour — someone downloading a large volume of files before leaving, unusual deletion patterns, repeated MFA failures that could indicate a credential attack.',
+            steps:[
+              'M365 Admin Centre → Security → Alert policies',
+              'Review the default alert policies — many are already created but not configured to send email',
+              'Enable and configure notifications for:',
+              '  - "Unusual volume of file deletion" → email IT',
+              '  - "Mass download by a single user" → email IT',
+              '  - "Elevation of Exchange admin privilege" → email IT immediately',
+              '  - "Sign-in from unfamiliar location" → email IT',
+              'For each policy: click the policy → Edit → set notification email to Cameron.Darling@tenderlovingcare.org.uk',
+              'Save each policy'
+            ],
+            path:'M365 Admin Centre → Security → Alert policies',
+            time:'30 mins',
+            dep:'None'
+          },
+          {
+            name:'Set up Intune non-compliance notifications',
+            preview:'Email users on day 1 of non-compliance. Email IT on day 2. Ensures no device silently falls out of compliance.',
+            tags:['intune'],
+            score:1,
+            why:'Devices can fall out of compliance for many reasons — Windows Update fails, BitLocker gets disabled, a user dismisses a password prompt. Without notifications, a non-compliant device continues to appear in Intune silently. By day 2 an admin is aware and can chase the issue before CA003 blocks the user\'s access.',
+            steps:[
+              'Intune → Devices → Compliance → Notifications → Create notification',
+              'Name: TLC-NonCompliance-UserAlert',
+              'Email subject: "Your TLC device needs attention"',
+              'Email body: "Your device has not met TLC\'s security requirements. Please contact IT support to resolve this. Access to company systems may be restricted until resolved."',
+              'In each compliance policy (Windows and iOS): Actions for noncompliance',
+              'Day 1: Send email to user (using the notification template above)',
+              'Day 2: Send email to Cameron.Darling@tenderlovingcare.org.uk',
+              'Day 3: Mark device as non-compliant (this triggers CA003 block for Directors/SMs)',
+              'Save'
+            ],
+            path:'Intune → Devices → Compliance → Notifications → Create notification',
+            time:'20 mins',
+            dep:'Compliance policies created in Phase 3'
+          }
+        ]
+      },
+      {
+        title:'Monthly recurring tasks — add to calendar now',
+        tasks:[
+          {
+            name:'Monthly: Review Secure Score and action new High recommendations',
+            preview:'security.microsoft.com → Secure Score → Recommended actions → filter High impact → action any new items',
+            tags:['score'],
+            score:1,
+            why:'Microsoft continuously updates the Secure Score with new recommendations as the threat landscape evolves and as new features become available. A monthly review takes 30 minutes and ensures TLC is always implementing the latest best practices. New High-impact recommendations should be actioned within 30 days of appearing.',
+            steps:[
+              'First Monday of each month: open security.microsoft.com → Secure Score',
+              'Click Recommended actions tab',
+              'Filter: Status = To address, Impact = High',
+              'Review any new items that have appeared since last month',
+              'For each new item: decide if it applies to TLC, if yes add it to the tracker and action it',
+              'Update the status of completed items to "Completed" in the Secure Score portal',
+              'Note the overall score and record it — track the trend monthly'
+            ],
+            path:'security.microsoft.com → Secure Score → Recommended actions',
+            time:'30 mins monthly',
+            dep:'None'
+          },
+          {
+            name:'Monthly: Review Entra ID for unlicensed or unblocked accounts',
+            preview:'Filter: Block sign-in = No AND Licences = None → cross-reference against leavers',
+            tags:['entra','score'],
+            score:1,
+            why:'New accounts get created, people leave, and without an automated offboarding process accounts can be orphaned. A monthly check catches anyone who has left without their account being properly blocked and anyone who has been created without a licence. This is the hygiene task that prevents the ghost account situation from recurring.',
+            steps:[
+              'Entra ID → Users → All users',
+              'Filter: Account enabled = Yes, Assigned licences = None',
+              'Review the list — any real person here who has left should be blocked immediately',
+              'Cross-reference with HR\'s current staff list (ask Sarah Roberts for a monthly leavers report)',
+              'Also check: Entra ID → Users → All users → filter Account enabled = Yes → sort by Created date → check any new accounts created this month have correct titles, departments, and group memberships',
+              'Add new starters to the correct security groups immediately on their first day going forward'
+            ],
+            path:'Entra ID → Users → All users → Filter',
+            time:'20 mins monthly',
+            dep:'None'
+          },
+          {
+            name:'Monthly: Check Intune for non-compliant devices',
+            preview:'Intune → Devices → Monitor → Noncompliant devices → investigate any failures',
+            tags:['intune','score'],
+            score:1,
+            why:'Devices can fall out of compliance for reasons ranging from a failed Windows Update to a user disabling their screen lock. Monthly monitoring catches these before they pile up. A non-compliant device for a Director means CA003 will block their access — better to catch and fix it proactively.',
+            steps:[
+              'Intune → Devices → Monitor → Noncompliant devices',
+              'Review any devices showing as Non-compliant',
+              'Click on each device to see which compliance setting it fails',
+              'Common issues and fixes:',
+              '  - BitLocker not enabled: run "manage-bde -on C:" as admin on the device',
+              '  - OS out of date: check Windows Update settings, force an update',
+              '  - Antivirus not running: check Windows Security on the device',
+              '  - Password policy: speak to the user',
+              'If a device has been non-compliant for over 7 days, contact the user directly'
+            ],
+            path:'Intune → Devices → Monitor → Noncompliant devices',
+            time:'15-30 mins monthly',
+            dep:'Compliance policies live in Phase 3'
+          },
+          {
+            name:'Monthly: Review DLP policy matches',
+            preview:'Purview → DLP → Reports → policy matches → look for repeat violations by same user',
+            tags:['purview','score'],
+            score:1,
+            why:'DLP policy matches show you when someone tried to share sensitive data and was blocked (or allowed with override). A one-off match is usually a mistake. Repeated matches by the same user indicate a training need — they don\'t understand the policy or are deliberately trying to work around it. Either way it needs addressing.',
+            steps:[
+              'compliance.microsoft.com → Data loss prevention → Reports',
+              'Review DLP policy matches for the past month',
+              'Filter by user — identify any repeat violators',
+              'Review the content of each match (you can see what was detected without seeing the full document)',
+              'For first-time matches: no action beyond noting',
+              'For repeat matches: follow up with the user — is this a training issue or a workflow issue?',
+              'For deliberate circumvention: escalate to relevant manager'
+            ],
+            path:'compliance.microsoft.com → Data loss prevention → Reports',
+            time:'20 mins monthly',
+            dep:'DLP policies live in Phase 4'
+          }
+        ]
+      },
+      {
+        title:'Quarterly reviews',
+        tasks:[
+          {
+            name:'Quarterly: Pull sign-in report and present to directors',
+            preview:'Export Interactive Sign-ins for the quarter. One-page summary to Cathy, Helen, and Olwen.',
+            tags:['entra','score'],
+            score:1,
+            why:'Quarterly reporting to directors keeps IT visible and the security project funded. It demonstrates the value of the investment — MFA blocks, CA policy interventions, Defender threats stopped — in plain language. It also gives the directors the information they need to understand the ongoing threat landscape and make informed decisions.',
+            steps:[
+              'Entra ID → Sign-in logs → Download → CSV (last 90 days)',
+              'Key metrics to include in the report:',
+              '  - Total sign-ins, success rate',
+              '  - MFA adoption rate (% of sign-ins using MFA)',
+              '  - CA policy interventions (how many blocked or challenged)',
+              '  - Sign-ins from personal/unmanaged devices (should decrease each quarter)',
+              '  - Any anomalous locations or sign-in patterns',
+              'Also include: Defender threats blocked this quarter, Secure Score current vs last quarter',
+              'Format as a simple one-page document, non-technical language',
+              'Present at the next directors meeting'
+            ],
+            path:'Entra ID → Sign-in logs → Download',
+            time:'2 hours (analysis + report writing)',
+            dep:'None'
+          },
+          {
+            name:'Quarterly: Review and update all security group memberships',
+            preview:'Cross-reference all groups against current staff list. Update for new starters, role changes, and leavers.',
+            tags:['entra','score'],
+            score:1,
+            why:'Security group membership drives every policy in the environment. A person in the wrong group gets either too much or too little protection. Quarterly reviews catch role changes (a care worker promoted to Team Leader), name changes (marriage), and any new starters who may have been added to the tenant without being added to the correct groups.',
+            steps:[
+              'Entra ID → Groups → All groups',
+              'For each TLC- group: review the member list',
+              'Cross-reference with the current staff list from HR',
+              'Add any new starters to their correct groups if not already done',
+              'Remove anyone who has changed roles from old groups and add to new groups',
+              'Check TLC-AllLicensed still contains all role groups as nested members',
+              'Document any changes made and the reason — audit trail for compliance purposes'
+            ],
+            path:'Entra ID → Groups → All groups → select each TLC- group → Members',
+            time:'1 hour quarterly',
+            dep:'None'
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const SK = 'tlc-tracker-v3';
+let state = {};
+let detailTaskId = null;
+
+function loadState(){try{const s=localStorage.getItem(SK);if(s)state=JSON.parse(s)}catch(e){state={}}}
+function saveState(){localStorage.setItem(SK,JSON.stringify(state))}
+
+// ══════════════════════════════════════════
+// RENDER TRACKER
+// ══════════════════════════════════════════
+function renderTracker(){
+  const area = document.getElementById('taskArea');
+  area.innerHTML = '';
+  PHASES.forEach(phase => {
+    const pb = document.createElement('div');
+    pb.className = `pblock ${phase.cls}`;
+    pb.id = phase.id;
+    let totalTasks = 0;
+    let taskIdx = 0;
+    let taskHtml = '';
+    phase.groups.forEach(grp => {
+      taskHtml += `<div class="tgrp"><div class="tghdr">${grp.title}</div>`;
+      grp.tasks.forEach(task => {
+        const key = `p${phase.num}-${taskIdx}`;
+        const done = state[key] ? 'done' : '';
+        const tags = (task.tags||[]).map(t=>`<span class="ttag t-${t}">${t}</span>`).join('');
+        taskHtml += `
+          <div class="titem ${done}" id="item-${key}">
+            <div class="tchk" onclick="toggleTask('${key}',event)"><span class="tchk-tick">✓</span></div>
+            <div class="tcontent" onclick="openDetail('${key}',${phase.num})">
+              <div class="tname">${task.name}</div>
+              <div class="tdetail-preview">${task.preview}</div>
+              <div class="ttags">${tags}</div>
+              <div class="texpand">Click for full step-by-step instructions</div>
+            </div>
+          </div>`;
+        taskIdx++;
+        totalTasks++;
+      });
+      taskHtml += '</div>';
+    });
+
+    pb.innerHTML = `
+      <div class="phead" onclick="togglePhase('${phase.id}')">
+        <div class="pnum">${phase.num}</div>
+        <div class="phead-text">
+          <div class="ptag">${phase.tag}</div>
+          <div class="ptitle">${phase.title}</div>
+          <div class="pmeta"><span>${phase.meta}</span><span>·</span><span id="pc${phase.num}">0 / ${totalTasks} tasks</span></div>
+          <div class="ppwrap"><div class="pptrack"><div class="ppfill" id="pb${phase.num}" style="width:0%"></div></div><div class="pptxt" id="pp${phase.num}">0%</div></div>
+        </div>
+        <div class="pci">⌄</div>
+      </div>
+      <div class="pbody" id="pbody${phase.num}" style="max-height:none;opacity:1">
+        ${taskHtml}
+        <div class="pcbanner" id="pbn${phase.num}">✓ Phase ${phase.num} complete</div>
+      </div>`;
+    area.appendChild(pb);
+  });
+}
+
+// ══════════════════════════════════════════
+// TASK INTERACTION
+// ══════════════════════════════════════════
+function toggleTask(key, e){
+  if(e) e.stopPropagation();
+  state[key] = !state[key];
+  saveState();
+  const el = document.getElementById('item-'+key);
+  if(state[key]){el.classList.add('done'); spawnConf(el);}
+  else el.classList.remove('done');
+  updateAll();
+  if(detailTaskId===key){
+    const btn = document.getElementById('dp-done-btn');
+    if(btn){btn.textContent = state[key]?'Mark as not complete':'Mark as complete';btn.className=state[key]?'dp-done-btn undone':'dp-done-btn';}
+  }
+}
+
+function toggleFromPanel(){
+  if(detailTaskId) toggleTask(detailTaskId, null);
+}
+
+// ══════════════════════════════════════════
+// DETAIL PANEL
+// ══════════════════════════════════════════
+function openDetail(key, phaseNum){
+  detailTaskId = key;
+  const [,pStr,idxStr] = key.match(/p(\d+)-(\d+)/);
+  const phase = PHASES[parseInt(pStr)-1];
+  let globalIdx = 0;
+  let task = null;
+  for(const grp of phase.groups){
+    for(const t of grp.tasks){
+      if(globalIdx===parseInt(idxStr)){task=t;break;}
+      globalIdx++;
+    }
+    if(task) break;
+  }
+  if(!task) return;
+
+  document.getElementById('dp-phase-tag').textContent = `Phase ${phaseNum} — ${phase.title}`;
+  document.getElementById('dp-title').textContent = task.name;
+
+  let html = '';
+
+  if(task.why){
+    html += `<div class="dp-section"><div class="dp-section-title">Why this matters</div><div class="dp-why">${task.why}</div></div>`;
+  }
+
+  if(task.time){
+    html += `<div style="margin-bottom:16px"><span class="dp-time">⏱ ${task.time}</span></div>`;
+  }
+
+  if(task.dep){
+    html += `<div class="dp-section"><div class="dp-section-title">Dependencies</div><div class="dp-dep">🔗 ${task.dep}</div></div>`;
+  }
+
+  if(task.warn){
+    html += `<div class="dp-section"><div class="dp-section-title">Warning</div><div class="dp-warn"><span>⚠</span><span>${task.warn}</span></div></div>`;
+  }
+
+  if(task.steps && task.steps.length){
+    html += `<div class="dp-section"><div class="dp-section-title">Step-by-step instructions</div><ol class="dp-steps">`;
+    task.steps.forEach((s,i) => {
+      html += `<li class="dp-step"><div class="dp-step-num">${i+1}</div><div class="dp-step-text">${s.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div></li>`;
+    });
+    html += `</ol></div>`;
+  }
+
+  if(task.path){
+    const parts = task.path.split(' → ');
+    html += `<div class="dp-section"><div class="dp-section-title">Portal path</div><div class="dp-path">${parts.join('<span class="dp-path-arr"> → </span>')}</div></div>`;
+  }
+
+  document.getElementById('dp-body').innerHTML = html;
+
+  const isDone = !!state[key];
+  const btn = document.getElementById('dp-done-btn');
+  btn.textContent = isDone ? 'Mark as not complete' : 'Mark as complete';
+  btn.className = isDone ? 'dp-done-btn undone' : 'dp-done-btn';
+
+  document.getElementById('dOverlay').classList.add('open');
+  document.getElementById('dPanel').classList.add('open');
+}
+
+function closeDetail(){
+  document.getElementById('dOverlay').classList.remove('open');
+  document.getElementById('dPanel').classList.remove('open');
+  detailTaskId = null;
+}
+
+// ══════════════════════════════════════════
+// UPDATE UI
+// ══════════════════════════════════════════
+function updateAll(){
+  let totalDone=0, totalAll=0;
+  let score = 34.56;
+  const MILES = [34.56, 52, 63, 73, 75];
+
+  PHASES.forEach(phase => {
+    const block = document.getElementById(phase.id);
+    if(!block) return;
+    const items = block.querySelectorAll('.titem');
+    let done = 0;
+    items.forEach((el,i) => {
+      const key = `p${phase.num}-${i}`;
+      if(state[key]){
+        done++;
+        let taskIdx = 0;
+        let pts = 1;
+        for(const grp of phase.groups){
+          for(const t of grp.tasks){
+            if(taskIdx===i){pts=t.score||1;break;}
+            taskIdx++;
+          }
+        }
+        score += pts * 0.45;
+      }
+    });
+    const total = items.length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const pc = document.getElementById('pc'+phase.num);
+    const pb = document.getElementById('pb'+phase.num);
+    const pp = document.getElementById('pp'+phase.num);
+    const pbn = document.getElementById('pbn'+phase.num);
+    const tnp = document.getElementById('tnp'+phase.num);
+    const tnb = document.getElementById('tnb'+phase.num);
+    if(pc) pc.textContent = done+' / '+total+' tasks';
+    if(pb) pb.style.width = pct+'%';
+    if(pp) pp.textContent = pct+'%';
+    if(pbn) pbn.classList.toggle('show', done===total && total>0);
+    if(tnp) tnp.textContent = done+' / '+total;
+    if(tnb) tnb.style.width = pct+'%';
+    const dot = document.querySelector('#tnav'+phase.num+' .tsdot');
+    if(dot) dot.classList.toggle('full', done===total && total>0);
+    totalDone += done; totalAll += total;
+  });
+
+  const op = totalAll ? Math.round(totalDone/totalAll*100) : 0;
+  const oe = document.getElementById('tOverallPct');
+  const os = document.getElementById('tOverallSub');
+  const ob = document.getElementById('tOverallBar');
+  if(oe) oe.textContent = op+'%';
+  if(os) os.textContent = totalDone+' of '+totalAll+' tasks';
+  if(ob) ob.style.width = op+'%';
+
+  const capped = Math.min(score, 80);
+  const scoreStr = capped.toFixed(1)+'%';
+  const hScore = document.getElementById('hScore');
+  const hBar = document.getElementById('hScoreBar');
+  const lFill = document.getElementById('lFill');
+  if(hScore){hScore.textContent = scoreStr; hScore.style.color = capped>=70?'#34D399':capped>=50?'#FBBF24':'#F2C94C';}
+  if(hBar) hBar.style.width = capped+'%';
+  if(lFill) lFill.style.width = capped+'%';
+
+  MILES.forEach((m,i) => {
+    const el = document.getElementById('lm'+i);
+    if(el) el.classList.toggle('hit', capped>=m);
+  });
+}
+
+// ══════════════════════════════════════════
+// PHASE COLLAPSE
+// ══════════════════════════════════════════
+function togglePhase(id){
+  const b = document.getElementById(id);
+  const body = document.getElementById('pbody'+id.replace('tp',''));
+  const isCol = b.classList.toggle('col');
+  if(!isCol){body.style.maxHeight='none';body.style.opacity='1';}
+}
+
+function tscroll(id){
+  const el = document.getElementById(id);
+  if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}
+  document.querySelectorAll('.tsnav').forEach(b=>b.classList.remove('on'));
+  const btn = document.querySelector(`[onclick="tscroll('${id}')"]`);
+  if(btn) btn.classList.add('on');
+}
+
+// ══════════════════════════════════════════
+// CONFETTI
+// ══════════════════════════════════════════
+function spawnConf(el){
+  const r = el.getBoundingClientRect();
+  const cols = ['#F2C94C','#34D399','#60A5FA','#A78BFA','#F87171'];
+  for(let i=0;i<10;i++){
+    const p = document.createElement('div');
+    p.className='conf';
+    p.style.cssText=`left:${r.left+r.width/2+(Math.random()-.5)*50}px;top:${r.top}px;width:7px;height:7px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${.7+Math.random()*.5}s;animation-delay:${Math.random()*.15}s`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),1400);
+  }
+}
+
+// ══════════════════════════════════════════
+// PRESENTATION
+// ══════════════════════════════════════════
+const pSlides = document.querySelectorAll('.slide');
+const pDots = document.getElementById('pdt');
+let pCur = 0;
+
+pSlides.forEach((_,i)=>{
+  const d = document.createElement('div');
+  d.className='pdot'+(i===0?' active':'');
+  d.onclick=()=>pGoTo(i);
+  pDots.appendChild(d);
+});
+
+function pGoTo(n){
+  pSlides[pCur].classList.remove('active');
+  pSlides[pCur].classList.add('exit');
+  setTimeout(()=>pSlides[pCur].classList.remove('exit'),500);
+  pCur=n;
+  pSlides[pCur].classList.add('active');
+  document.querySelectorAll('.pdot').forEach((d,i)=>d.classList.toggle('active',i===pCur));
+  document.getElementById('pnl').textContent=(pCur+1)+' / '+pSlides.length;
+  document.getElementById('ppb').disabled=pCur===0;
+  document.getElementById('pnb2').disabled=pCur===pSlides.length-1;
+}
+
+function pgo(d){const n=pCur+d;if(n>=0&&n<pSlides.length)pGoTo(n);}
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('panel-pres').classList.contains('on')){
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')pgo(1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp')pgo(-1);
+  }
+  if(e.key==='Escape') closeDetail();
+});
+
+// ══════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════
+function switchTab(tab){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tb-tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('panel-'+tab).classList.add('on');
+  document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('on');
+}
+
+// ══════════════════════════════════════════
+// RESET
+// ══════════════════════════════════════════
+function confirmReset(){
+  if(confirm('Reset all tracker progress? This cannot be undone.')){
+    state={};saveState();
+    document.querySelectorAll('.titem').forEach(t=>t.classList.remove('done'));
+    document.querySelectorAll('.pcbanner').forEach(b=>b.classList.remove('show'));
+    updateAll();
+  }
+}
+
+// ══════════════════════════════════════════
+// RESTORE STATE
+// ══════════════════════════════════════════
+function restoreState(){
+  PHASES.forEach(phase=>{
+    let idx = 0;
+    for(const grp of phase.groups){
+      for(const task of grp.tasks){
+        const key = `p${phase.num}-${idx}`;
+        if(state[key]){
+          const el = document.getElementById('item-'+key);
+          if(el) el.classList.add('done');
+        }
+        idx++;
+      }
+    }
+  });
+}
+
+// INIT
+loadState();
+renderTracker();
+restoreState();
+updateAll();
+
+// scroll spy
+const spyObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const id = e.target.id;
+      document.querySelectorAll('.tsnav').forEach(b=>b.classList.remove('on'));
+      const btn = document.querySelector(`[onclick="tscroll('${id}')"]`);
+      if(btn) btn.classList.add('on');
+    }
+  });
+},{threshold:0.3, root:document.getElementById('tmain')});
+
+PHASES.forEach(p=>{
+  const el = document.getElementById(p.id);
+  if(el) spyObs.observe(el);
+});
+</script>
+</body>
+</html>
